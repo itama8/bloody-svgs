@@ -1,7 +1,7 @@
 # Making a new drawing
 
 A drawing is one idea with one small story, readable at 54 pixels. The 13 in `src/drawings/art.js` are the reference. Start
-from the nearest one, and put yours beside them in the gallery: it should look like the same hand drew it.
+from the nearest one, and put yours beside them in the gallery, at `/gallery/?all`: it should look like the same hand drew it.
 
 ```js
 receipt: {

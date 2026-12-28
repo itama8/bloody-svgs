@@ -48,13 +48,16 @@ snap.destroy();    // takes it away, with everything it started
 | `src/stage/`, `blood/` | Objects to handle, and the simulation behind them |
 | `src/keyboard/` | The keyboard, its word lists, and `layouts.json`: every phone's board as data |
 | `svg/pictures/` | Finished artwork, kept by hand |
-| `src/keyboard/boards/` but `plain.svg`, `src/keyboard/boards.json`, `src/stage/feel.json`, `svg/drawings/`, `svg/icons/`, `types/`, `catalogue.json` | Made by `npm run build`. Don't edit them, and do commit them. |
+| `gallery/stands.json`, `src/keyboard/boards/` but `plain.svg`, `src/keyboard/boards.json`, `src/stage/feel.json`, `svg/drawings/`, `svg/icons/`, `types/`, `catalogue.json` | Made by `npm run build`. Don't edit them, and do commit them. |
 
-A new control is one file in `src/components/`, one line in `src/index.js`, one stand in `gallery/gallery.js` and one test.
+A new control is one file in `src/components/`, one line in `src/index.js` and one test. The gallery finds it by itself and runs its
+`example`. For something better to play with, add a stand: `gallery/stands/<the same file name>.js`. Few words there: things to press.
+
+Every push to `main` puts the gallery on https://itama8.github.io/bloody-svgs/, newest first. New objects, drawings and icons show up too.
 
 ```sh
 npm install
-npm run gallery     # then open http://127.0.0.1:8470/gallery/
+npm run gallery     # then open http://127.0.0.1:8470/gallery/, or /gallery/?all for the older drawings too
 npm run build       # after changing anything in src/
 npm run check       # the design rules a machine can check
 npm test            # needs Chromium, or another one named by CHROMIUM

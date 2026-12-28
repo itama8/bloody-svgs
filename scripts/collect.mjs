@@ -50,6 +50,8 @@ export async function files() {
 	const drawn = { plain: read("src/keyboard/boards/plain.svg"), ...Object.fromEntries(Object.entries(boards()).map(([path, svg]) => [path.slice(path.lastIndexOf("/") + 1, -4), svg])) };
 	out["src/keyboard/boards.json"] = `${JSON.stringify(drawn, null, "\t")}\n`;
 	out["src/stage/feel.json"] = `${JSON.stringify({ base64: readFileSync(new URL("src/stage/feel.wasm", root)).toString("base64") })}\n`;
+	// The gallery is on a plain file host, which can't say which stands there are.
+	out["gallery/stands.json"] = `${JSON.stringify(readdirSync(new URL("gallery/stands/", root)).sort().map((file) => file.replace(".js", "")))}\n`;
 	const vars = (get) => ["ink", "yours", "paper"].map((n) => `--bs-${n}:${get(n)}`).join(";"), look = motion.split("\n").filter((line) => /^\.bs-art/.test(line) && !/later/.test(line)).join("\n");
 	for (const [name, { shows, art: shapes }] of Object.entries(art)) {
 		const still = shapes.replace(/<(?:path|circle|rect)[^>]*class="[^"]*\blater\b[^"]*"[^>]*\/>/g, (el) => (/m-write/.test(el) ? el : ""));
