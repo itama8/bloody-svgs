@@ -37,7 +37,7 @@ const ICONS = {
 };
 const SHARED = ["mic", "smile", "shift", "backspace", "return"];
 /** What a key is called by the mark on it: its name in Unicode. */
-const MARKS = { "!": "ExclamationMark", "\"": "QuotationMark", "#": "NumberSign", "$": "DollarSign", "%": "PercentSign", "&": "Ampersand", "'": "Apostrophe", "(": "LeftParenthesis", ")": "RightParenthesis", "*": "Asterisk", "+": "PlusSign", ",": "Comma", "-": "HyphenMinus", "/": "Solidus", ":": "Colon", ";": "Semicolon", "<": "LessThanSign", "=": "EqualsSign", ">": "GreaterThanSign", "?": "QuestionMark", "@": "CommercialAt", "[": "LeftSquareBracket", "\\": "ReverseSolidus", "]": "RightSquareBracket", "^": "CircumflexAccent", "_": "LowLine", "`": "GraveAccent", "{": "LeftCurlyBracket", "|": "VerticalLine", "}": "RightCurlyBracket", "~": "Tilde", "¡": "InvertedExclamationMark", "¢": "CentSign", "£": "PoundSign", "¥": "YenSign", "¦": "BrokenBar", "§": "SectionSign", "©": "CopyrightSign", "¬": "NotSign", "®": "RegisteredSign", "°": "DegreeSign", "¶": "PilcrowSign", "¿": "InvertedQuestionMark", "×": "MultiplicationSign", "÷": "DivisionSign", "Δ": "GreekCapitalLetterDelta", "π": "GreekSmallLetterPi", "•": "Bullet", "€": "EuroSign", "™": "TradeMarkSign", "√": "SquareRoot", "✓": "CheckMark", ".": "Period" };
+const MARKS = { "!": "ExclamationMark", "\"": "QuotationMark", "#": "NumberSign", "$": "DollarSign", "%": "PercentSign", "&": "Ampersand", "'": "Apostrophe", "(": "LeftParenthesis", ")": "RightParenthesis", "*": "Asterisk", "+": "PlusSign", ",": "Comma", "-": "HyphenMinus", "/": "Solidus", ":": "Colon", ";": "Semicolon", "<": "LessThanSign", "=": "EqualsSign", ">": "GreaterThanSign", "?": "QuestionMark", "@": "CommercialAt", "[": "LeftSquareBracket", "\\": "ReverseSolidus", "]": "RightSquareBracket", "^": "CircumflexAccent", "_": "LowLine", "`": "GraveAccent", "{": "LeftCurlyBracket", "|": "VerticalLine", "}": "RightCurlyBracket", "~": "Tilde", "¡": "InvertedExclamationMark", "¢": "CentSign", "£": "PoundSign", "¥": "YenSign", "¦": "BrokenBar", "§": "SectionSign", "©": "CopyrightSign", "¬": "NotSign", "®": "RegisteredSign", "°": "DegreeSign", "¶": "PilcrowSign", "¿": "InvertedQuestionMark", "×": "MultiplicationSign", "÷": "DivisionSign", "Δ": "GreekCapitalLetterDelta", "π": "GreekSmallLetterPi", "•": "Bullet", "€": "EuroSign", "™": "TradeMarkSign", "√": "SquareRoot", "✓": "CheckMark", "±": "PlusMinusSign", "≈": "AlmostEqualTo", "≠": "NotEqualTo", "≤": "LessThanOrEqualTo", "≥": "GreaterThanOrEqualTo", "∞": "Infinity", "²": "SuperscriptTwo", "³": "SuperscriptThree", "Ø": "LatinCapitalLetterOWithStroke", "µ": "MicroSign", "Ω": "GreekCapitalLetterOmega", "θ": "GreekSmallLetterTheta", "Σ": "GreekCapitalLetterSigma", "′": "Prime", "½": "VulgarFractionOneHalf", "∠": "Angle", "→": "RightwardsArrow", "↑": "UpwardsArrow", "ρ": "GreekSmallLetterRho", ".": "Period" };
 
 const n = (value) => String(Number(value.toFixed(2)));
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -65,12 +65,12 @@ function draw(board, source) {
 	// Two keys can type the same mark. The later one gets a number.
 	const unique = (key) => { seen[key] = (seen[key] ?? 0) + 1; return seen[key] === 1 ? key : `${key}${seen[key]}`; };
 	const icon = (glyph, cx, cy, size) => { used.add(glyph); return `<use class="icon" href="#${id}-${glyph}" x="${n(cx - size / 2)}" y="${n(cy - size / 2)}" width="${n(size)}" height="${n(size)}"/>`; };
-	function cap(called, x, y, w, h, { text, glyph, hint, hintIcon, utility = true, flat, round, selected, size = 20 }) {
+	function cap(called, x, y, w, h, { text, glyph, hint, hintIcon, utility = true, flat, round, selected, size = 20, inset = h / 2 }) {
 		const key = unique(called), cx = x + w / 2, middle = y + h * (centred && (hint || hintIcon) ? 0.64 : 0.5);
 		const classes = Object.entries({ utility, return: key === "Enter", flat, selected }).filter(([, on]) => on).map(([it]) => it).join(" ");
 		const lines = [`<g data-key="${key}"${classes ? ` class="${classes}"` : ""}>`, `  <rect class="key-outline" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(round ? Math.min(w, h) / 2 : corner)}"/>`];
-		if (glyph) lines.push(`  ${icon(glyph, text ? x + h / 2 : cx, middle, size)}`);
-		if (glyph && text) lines.push(`  <text class="key-legend start" x="${n(x + h / 2 + size * 0.8)}" y="${n(middle + 4.5)}">${escape(text)}</text>`);
+		if (glyph) lines.push(`  ${icon(glyph, text ? x + inset : cx, middle, size)}`);
+		if (glyph && text) lines.push(`  <text class="key-legend start" x="${n(x + inset + size * 0.8)}" y="${n(middle + 4.5)}">${escape(text)}</text>`);
 		else if (text?.includes("\n")) text.split("\n").forEach((line, i) => lines.push(`  <text class="key-legend pair" x="${n(cx)}" y="${n(middle + [-2, 9][i])}">${escape(line)}</text>`));
 		else if (text) lines.push(`  <text class="key-legend" x="${n(cx)}" y="${n(middle + (utility ? 4.5 : 7))}">${escape(text)}</text>`);
 		if (hint && centred) lines.push(`  <text class="alternate hint" x="${n(cx)}" y="${n(y + h * 0.28)}">${escape(hint)}</text>`);
@@ -109,7 +109,7 @@ function draw(board, source) {
 				const hints = [...(item.hints ?? "")];
 				if (hints.length && hints.length !== run.length) throw new Error(`${id}: ${hints.length} hints for ${run.length} keys in ${row.label}`);
 				[...run].forEach((char, i) => cap(item.digits ? `Digit${char}` : `Key${char.toUpperCase()}`, step(i), y, w, h, { utility: false, text: board.caps ? char.toUpperCase() : char, hint: hints[i] }));
-			} else cap(item.key, x, y, w, h, { ...item, glyph: item.icon, size: item.size ? item.size * scale : 20 });
+			} else cap(item.key, x, y, w, h, { ...item, glyph: item.icon, size: item.size ? item.size * scale : 20, ...(item.inset && { inset: item.inset * scale }) });
 		}
 		body.push("  </g>");
 	}
@@ -134,5 +134,5 @@ export const keyboards = () => JSON.parse(from("layouts.json")).keyboards;
 /** Every drawn page, by the file it is in. A keyboard's own fields are its letters, and each of its pages overrides them. */
 export function boards() {
 	const source = from("boards/plain.svg");
-	return Object.fromEntries(keyboards().flatMap((it) => [it, ...(it.pages ?? []).map((page) => ({ ...it, ...page }))]).map((it) => [`src/keyboard/boards/${it.id}${it.page ? `-${it.page}` : ""}.svg`, draw(it, source)]));
+	return Object.fromEntries(keyboards().flatMap((it) => [it, ...[...(it.pages ?? []), ...(it.added ?? [])].map((page) => ({ ...it, ...page }))]).map((it) => [`src/keyboard/boards/${it.id}${it.page ? `-${it.page}` : ""}.svg`, draw(it, source)]));
 }

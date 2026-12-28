@@ -34,7 +34,7 @@ export async function collect() {
 		icons: Object.keys(icons),
 		pictures: Object.fromEntries(readdirSync(new URL("svg/pictures/", root)).sort().map((file) => [file.replace(".svg", ""), `svg/pictures/${file}`])),
 		objects: Object.fromEntries(readdirSync(new URL("src/stage/objects/", root)).sort().map((file) => { const it = JSON.parse(read(`src/stage/objects/${file}`)); return [file.replace(".json", ""), { file: `src/stage/objects/${file}`, holds: [...(it.things ?? []), ...(it.fluids ?? [])].map((x) => x.label) }]; })),
-		keyboards: Object.fromEntries(keyboards().map(({ id, name, version, summary, pages = [], missing }) => [id, { name, version, summary, pages: ["letters", ...pages.map(({ page }) => page)], ...(missing && { missing }) }])),
+		keyboards: Object.fromEntries(keyboards().map(({ id, name, version, summary, pages = [], added = [], missing }) => [id, { name, version, summary, pages: ["letters", ...pages.map(({ page }) => page)], ...(added.length && { added: added.map(({ page }) => page) }), ...(missing && { missing }) }])),
 		tokens: Object.fromEntries(Object.entries(tokens).map(([name, it]) => [`--bs-${name}`, it])),
 		themes: Object.keys(themes),
 	};

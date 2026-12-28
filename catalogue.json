@@ -371,10 +371,11 @@
 			"liquid": "None yet. The keys are ink, and what the person chose is in their colour.",
 			"options": {
 				"layout": "\"ios\", \"gboard\", \"samsung\", \"swiftkey\" or \"sogou\". Without it, a board of our own, with every emoji, emoji search and engineering symbols.",
+				"added": "true for pages of ours that the phone does not have: on Gboard, engineering symbols, and every emoji with search. Without it, the board is as the phone has it.",
 				"suggest": "true for swiped words, corrections and completions, in English. It fetches a list of 1 MB, and nothing typed leaves the page.",
 				"words": "Names and terms of yours to suggest, beside the English ones.",
 				"learned": "{ load, save } to keep the words a person uses between visits. Without it they last until the page closes.",
-				"emoji": "{ load, save } to keep the emoji used last and the skin tone. Our own board only.",
+				"emoji": "{ load, save } to keep the emoji used last and the skin tone. For our own board, and Gboard with added.",
 				"input": "A field of yours to type into. The keyboard then hides its own, and leaves sending to you.",
 				"launcher": "A button of yours that opens and closes it. Without it, it brings its own.",
 				"haptic": "Milliseconds of vibration for each key, where the phone allows it.",
@@ -388,6 +389,7 @@
 				"setHaptic": "(ms) changes the vibration.",
 				"finishWord": "() counts the last word as used. Call it before you empty a field of yours.",
 				"refreshWords": "() reads a field of yours again, after you changed it.",
+				"heightFor": "(width) says how tall the keys are at that width, to make room before they come. In a host too short for its tallest page, a board is narrower than the host.",
 				"destroy": "() takes it away."
 			},
 			"example": "import { mountKeyboard } from \"bloody-svgs/keyboard\";\nconst keys = await mountKeyboard(host, { layout: \"gboard\", suggest: true });   // host needs a height\nkeys.open();"
@@ -740,6 +742,10 @@
 				"symbols",
 				"symbols-2",
 				"emoji"
+			],
+			"added": [
+				"engineering",
+				"emoji-keys"
 			]
 		},
 		"samsung": {

@@ -64,12 +64,12 @@ $("ink").innerHTML = Object.entries(catalogue.tokens).filter(([, t]) => t.value.
 let keys, asked = 0;
 const showKeyboard = async (layout) => {
 	const mine = ++asked, next = document.createElement("div"); next.style.height = "100%";
-	const made = await mountKeyboard(next, { layout: layout || undefined, suggest: true });
+	const made = await mountKeyboard(next, { layout: layout.replace("+", "") || undefined, added: layout.endsWith("+"), suggest: true });
 	if (mine !== asked) return made.destroy();
 	keys?.destroy(); $("keyboard").replaceChildren(next); keys = made; keys.open(false);
 	const { missing } = catalogue.keyboards[layout] ?? {}; $("undrawn").textContent = missing ? `Not drawn: ${missing}` : "";
 };
-bs.mountNav(add($("layouts")), { label: "Keyboard", items: [["", "Ours"], ["ios", "iPhone"], ["gboard", "Gboard"], ["samsung", "Samsung"], ["swiftkey", "SwiftKey"], ["sogou", "Sogou"]].map(([id, label]) => ({ id, label })), onChange: showKeyboard });
+bs.mountNav(add($("layouts")), { label: "Keyboard", items: [["", "Ours"], ["ios", "iPhone"], ["gboard", "Gboard"], ["gboard+", "Gboard and ours"], ["samsung", "Samsung"], ["swiftkey", "SwiftKey"], ["sogou", "Sogou"]].map(([id, label]) => ({ id, label })), onChange: showKeyboard });
 await showKeyboard("");
 let stage;
 const showObject = async (name) => { const scene = await (await fetch(`../src/stage/objects/${name}.json`)).text(); stage?.destroy(); stage = undefined; stage = await mountStage($("stage"), { scene, label: name }); };

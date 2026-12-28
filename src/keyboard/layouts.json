@@ -1,5 +1,5 @@
 {
-  "note": "Geometry stays in each reference's own units (points, dp, or screenshot pixels); scripts/boards.mjs scales `width` to 400. A keyboard's own fields are its letters page. Each entry in `pages` overrides them for one more file, and `missing` names pages no reference was found for. Strip words and emoji choices are placeholders.",
+  "note": "Geometry stays in each reference's own units (points, dp, or screenshot pixels); scripts/boards.mjs scales `width` to 400. A keyboard's own fields are its letters page. Each entry in `pages` overrides them for one more file, and `missing` names pages no reference was found for. `added` holds pages of our own in that keyboard's shape, which the phone does not have. Strip words and emoji choices are placeholders.",
   "keyboards": [
     {
       "id": "ios",
@@ -534,6 +534,71 @@
                 {"key": "Stickers", "x": 228, "w": 47, "icon": "sticker"},
                 {"key": "Emoticons", "x": 281, "w": 47, "text": ":-)"},
                 {"key": "Backspace", "x": 352, "w": 48, "icon": "backspace", "flat": true}
+              ]
+            }
+          ]
+        }
+      ],
+      "added": [
+        {
+          "page": "engineering",
+          "title": "Engineering symbols",
+          "summary": "Not a Gboard page. It has the engineering symbols of our own board, and opens from the number pad key.",
+          "hints": "none",
+          "rows": [
+            {
+              "label": "Top symbol row",
+              "y": 52.2,
+              "h": 47,
+              "keys": [{"marks": "±×÷=≈≠≤≥√∞", "x": 4.57, "w": 35.39, "pitch": 40.72}]
+            },
+            {
+              "label": "Middle symbol row",
+              "y": 111.1,
+              "h": 47,
+              "keys": [{"marks": "°²³ØΔπµΩθΣ", "x": 4.57, "w": 35.39, "pitch": 40.72}]
+            },
+            {
+              "label": "Bottom symbol row",
+              "y": 170,
+              "h": 47,
+              "keys": [
+                {"key": "Symbols", "x": 4.57, "w": 55.75, "text": "?123"},
+                {"marks": "%′½∠→↑ρ", "x": 65.65, "w": 35.39, "pitch": 40.72},
+                {"key": "Backspace", "x": 350.69, "w": 55.75, "icon": "backspace"}
+              ]
+            },
+            {
+              "label": "Controls",
+              "y": 228.9,
+              "h": 47,
+              "keys": [
+                {"key": "Letters", "x": 4.57, "w": 55.75, "text": "ABC", "round": true},
+                {"key": "Comma", "x": 65.65, "w": 35.39, "text": ","},
+                {"key": "MoreSymbols", "x": 106.37, "w": 35.39, "text": "=\\<"},
+                {"key": "Space", "x": 147.09, "w": 157.55},
+                {"key": "Period", "x": 309.97, "w": 35.39, "text": "."},
+                {"key": "Enter", "x": 350.69, "w": 55.75, "icon": "return", "round": true}
+              ]
+            }
+          ]
+        },
+        {
+          "page": "emoji-keys",
+          "title": "Keys under the emoji panel",
+          "summary": "Not a Gboard page. The panel in emoji.js fills the space above this row.",
+          "strip": null,
+          "rows": [
+            {
+              "label": "Controls",
+              "y": 228.9,
+              "h": 47,
+              "keys": [
+                {"key": "Letters", "x": 4.57, "w": 55.75, "text": "ABC", "round": true},
+                {"key": "Search", "x": 65.65, "w": 76.11, "text": "Search", "icon": "search", "size": 17, "inset": 15},
+                {"key": "Space", "x": 147.09, "w": 157.55},
+                {"key": "Period", "x": 309.97, "w": 35.39, "text": "."},
+                {"key": "Backspace", "x": 350.69, "w": 55.75, "icon": "backspace"}
               ]
             }
           ]
