@@ -36,7 +36,7 @@ export const about = {
 	example: 'const box = mountPrompt(host, { label: "Ask Sushi", placeholder: "Ask Sushi…", rooms: [{ id: "map", label: "Map", icon: "map", content: map }], onSend: ask });   // host needs a height\nbox.setItems([{ id: "a1", label: "Manhole A1" }]);',
 };
 const REST = 52, GAP = 6, css = `.bs-prompt{position:relative;height:100%;pointer-events:none}
-.bs-prompt .box{position:absolute;inset:auto 0 12px;margin-inline:auto;pointer-events:auto;overflow:clip;border-radius:26px;background:var(--bs-paper);border:1px solid var(--bs-rule);box-shadow:0 5px 22px #3a2e2817;box-sizing:content-box}
+.bs-prompt .box{position:absolute;inset:auto 0 12px;margin-inline:auto;pointer-events:auto;overflow:clip;border-radius:26px;background:var(--bs-paper);border:1px solid var(--bs-rule);box-shadow:0 5px 22px #3a2e2817;box-sizing:content-box;will-change:transform}
 .bs-prompt [hidden]{display:none!important}
 .bs-prompt .rooms{position:absolute;inset:0 0 auto;overflow:clip}
 .bs-prompt .room{position:absolute;bottom:0;left:50%;width:var(--wide);max-height:var(--most);overflow:auto;translate:-50% 0;opacity:0;visibility:hidden;transition:opacity .1s,visibility 0s .1s}
@@ -95,18 +95,28 @@ export function mountPrompt(host, { label = "Write a message", placeholder = "As
 	// Send is a round bowl. Each place along it has its own floor.
 	const R = 18, half = (x) => Math.sqrt(Math.max(0, R * R - (x - R) ** 2)), dots = new Dots(s, bowl, null), bowlful = new Volume((along, up) => [along, R + half(along) - up]);
 	dots.words = [[R, R, 6, 5]];
-	let moving = false, told;
+	let moving = false, wet = true, told, drawn = "";
+	// A size is written in whole pixels of the screen, and only when it changed. Each write lays out and paints again, and a
+	// spring spends almost half its time on the last part of a pixel, which nobody sees.
+	const whole = (it) => Math.max(0, it.x === it.to ? it.x : Math.round(it.x * devicePixelRatio) / devicePixelRatio);
+	const there = (it) => it !== size.open && Math.abs(it.to - it.x) < 0.5 / devicePixelRatio && Math.abs(it.v) < 10;
 	const wake = s.clock((dt) => {
-		moving = Object.values(size).map((it) => it.step(dt)).some(Boolean);
-		const [wide, high, line, below] = [size.wide, size.room, size.line, size.keys].map((it) => Math.max(0, it.x));
-		box.style.width = `${f(wide)}px`; box.style.height = `${f(high + line + below)}px`;
-		top.style.height = `${f(high)}px`; row.style.height = `${f(line)}px`; row.style.bottom = under.style.height = `${f(below)}px`;
+		for (const it of Object.values(size)) if (it.step(dt) && there(it)) it.set(it.to);
+		moving = Object.values(size).some((it) => it.x !== it.to);
+		const [wide, high, line, below] = [size.wide, size.room, size.line, size.keys].map(whole), now = [wide, high, line, below].join();
+		if (now !== drawn) {
+			drawn = now;
+			box.style.width = `${f(wide)}px`; box.style.height = `${f(high + line + below)}px`;
+			top.style.height = `${f(high)}px`; row.style.height = `${f(line)}px`; row.style.bottom = under.style.height = `${f(below)}px`;
+		}
 		if (told !== size.open.x) onMove((told = size.open.x));
+		if (!wet) return moving;
 		const pours = level.step(dt);
 		dots.stir(Math.min(0.5, Math.abs(level.v) * 0.12));
 		const surface = 2 * R * (1 - clamp(level.x, 0, 1));
 		sendButton.classList.toggle("is-wet", level.x > 0.6);
-		return dots.step(dt, bowlful.set(2 * R, 24, (k) => { const h = half((k / 23) * 2 * R); return R + h - Math.max(surface, R - h); })) || pours || moving;
+		wet = dots.step(dt, bowlful.set(2 * R, 24, (k) => { const h = half((k / 23) * 2 * R); return R + h - Math.max(surface, R - h); })) || pours;
+		return wet || moving;
 	});
 	const keysAt = (wide) => keys.heightFor(wide - GAP * 2) + 8;
 	const width = () => { const space = el.clientWidth - 2; return Math.max(0, Math.min(space - 14, space < 560 ? (composing || room ? space : space - 38) : room ? 640 : composing ? 600 : 400)); };
@@ -139,7 +149,7 @@ export function mountPrompt(host, { label = "Write a message", placeholder = "As
 		// At rest one line says it all, and ends in dots if it is too long.
 		glance.textContent = text.replace(/\s+/g, " ") || input.placeholder; box.classList.toggle("has-draft", text !== "");
 		sendButton.disabled = !text || sending; sendButton.setAttribute("aria-label", sending ? "Sending" : "Send"); box.setAttribute("aria-busy", String(sending));
-		level.to = text ? 1 : 0; dots.flow = sending && seen ? 0.3 : 0;
+		level.to = text ? 1 : 0; dots.flow = sending && seen ? 0.3 : 0; wet = true;
 		wake();
 	}
 	const clean = () => { wrong.hidden = true; wrong.textContent = ""; };
