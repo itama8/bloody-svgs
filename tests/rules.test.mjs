@@ -13,6 +13,7 @@ test("the rules refuse what an agent is likely to get wrong", () => {
 	assert.deepEqual(check("x", good), []);
 	assert.match(says('<path class="ink" stroke="red" d="" />'), /names a colour/);
 	assert.match(says('<path class="ink" style="fill:#123456" d="" />'), /names a colour/);
+	assert.match(says('<rect class="ink m-land" x="1" y="1" />'), /before it is drawn/);
 	assert.match(says('<path class="ink m-wobble" d="" />'), /nobody knows/);
 	assert.match(says('<circle class="ink" cx="80" cy="4" r="2" />'), /outside its field/);
 	assert.match(says('<text class="ink">hi</text>'), /more than shapes/);

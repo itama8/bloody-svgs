@@ -50,7 +50,7 @@ export const art = {
 		<path class="yours pen m-rewrite" d="M 18 15 A 11 11 0 0 1 28.6 29" />
 		<rect class="ink pen" x="31" y="35" width="12" height="4.5" rx="2" />
 		<rect class="ink pen" x="31" y="29.5" width="12" height="4.5" rx="2" />
-		<rect class="ink m-stack" x="31" y="24" width="12" height="4.5" rx="2" />`,
+		<g class="pop"><rect class="ink m-stack" x="31" y="24" width="12" height="4.5" rx="2" /></g>`,
 	},
 	scan: {
 		shows: "A box being scanned and counted",
@@ -197,6 +197,6 @@ export const art = {
 		</g>
 		<rect class="ink pen" x="12" y="4" width="24" height="40" rx="3" />
 		<path class="ink pen" d="M 12 16 H 36 M 15.5 8 V 12.5" />
-		<g class="m-open"><rect class="ink solid" x="12" y="16" width="24" height="28" rx="2" /><path class="ink" d="M 15.5 20 V 28" /></g>`,
+		<g class="pop"><g class="m-open"><rect class="ink solid" x="12" y="16" width="24" height="28" rx="2" /><path class="ink" d="M 15.5 20 V 28" /></g></g>`,
 	},
 };

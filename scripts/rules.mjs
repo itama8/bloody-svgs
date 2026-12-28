@@ -19,6 +19,12 @@ export function drawing(name, { shows, use, plays, art }) {
 	if (!classes.some((c) => c.startsWith("ink"))) say("has no ink. What does the app or the object do?");
 	if (!classes.some((c) => c.startsWith("m-"))) say("never moves. Give it one small story.");
 	for (const [, tag, rest] of shapes) if (!/class="[^"]*(ink|yours)/.test(rest)) say(`has a ${tag} with no ink.`);
+	// How each shape first appears is said on it, or on a group around it. A move that starts hidden also does.
+	const around = [], comes = (rest) => /class="[^"]*\b(pen|pop|later)\b/.test(rest) || Object.keys(moves).some((m) => moves[m].hidden && new RegExp(`class="[^"]*\\bm-${m}\\b`).test(rest));
+	for (const [, end, tag, rest] of art.matchAll(/<(\/?)(\w+)\b([^>]*)>/g)) {
+		if (tag === "g") end ? around.pop() : around.push(comes(rest));
+		else if (!end && !comes(rest) && !around.includes(true)) say(`has a ${tag} that is there before it is drawn. Give it, or a group around it, pen, pop or later.`);
+	}
 	for (const [, , rest] of shapes) for (const [, key, v] of rest.matchAll(/\b(cx|cy|x|y)="(-?[\d.]+)"/g)) if (v < -3 || v > 51) say(`goes outside its field: ${key}="${v}". Keep to 0 to 48.`);
 	return bad;
 }

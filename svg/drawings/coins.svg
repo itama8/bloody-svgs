@@ -17,5 +17,5 @@
 		<path class="yours pen m-rewrite" d="M 18 15 A 11 11 0 0 1 28.6 29" />
 		<rect class="ink pen" x="31" y="35" width="12" height="4.5" rx="2" />
 		<rect class="ink pen" x="31" y="29.5" width="12" height="4.5" rx="2" />
-		<rect class="ink m-stack" x="31" y="24" width="12" height="4.5" rx="2" />
+		<g class="pop"><rect class="ink m-stack" x="31" y="24" width="12" height="4.5" rx="2" /></g>
 </svg>
