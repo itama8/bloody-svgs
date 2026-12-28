@@ -76,12 +76,54 @@ on("Vessel, Path, Tile", async ({ page, put, said, rests, errors }) => {
 	await put('"Path",{label:"Day",d:"M10 50H190",box:[200,100],max:4,value:1,onChange:(v)=>said.push(v)}'); await page.run('document.querySelector(".bs-path input,[role=slider]").focus()'); await page.key("ArrowRight"); await rests(); assert.equal((await said()).at(-1), 2); await rests();
 	await put('"Tile",{drawing:"scan",label:"Inventory",onPress:()=>said.push("open")}'); const b = await page.box(".bs-tile button"); await page.click(b.cx, b.cy); assert.deepEqual(await said(), ["open"]); await rests(); errors();
 });
+on("Timeline: exchange and draft are chosen apart, by hand and by keys, and in every look", async ({ page, put, said, rests, errors }) => {
+	const steps = '[{id:"a",label:"One",draft:"Draft 1"},{id:"b",label:"Two"},{id:"c",label:"Three",draft:"Draft 2"}]', on = () => page.run('return [...document.querySelectorAll("[aria-pressed=true]")].map((b)=>b.title)');
+	await put(`"Timeline",{steps:${steps},onChange:(v)=>said.push(v)}`); assert.deepEqual(await on(), ["One"]); await rests();
+	let b = await page.box("button[title=Three]"); await page.click(b.cx, b.cy); b = await page.box("button[title='Draft 1']"); await page.click(b.cx, b.cy);
+	assert.deepEqual(await said(), [{ value: "c", draft: null }, { value: "c", draft: "a" }]); assert.deepEqual(await on(), ["Draft 1", "Three"]);
+	// Pressing the same one again answers, and tells nothing new.
+	await rests(); await page.click(b.cx, b.cy); assert.equal((await said()).length, 2); assert.ok(await page.frames(100) > 0); await rests();
+	await page.run('document.querySelector("button[title=Three]").focus()'); await page.key("ArrowLeft"); await page.key("Enter"); assert.deepEqual((await said()).at(-1), { value: "b", draft: "a" });
+	// The liquid lies on what is chosen, and nowhere else.
+	await rests(); const wet = await page.run('const at=(y,h)=>[...document.querySelectorAll(".step")].map((s)=>{const c=document.querySelectorAll(".bs-dots")[y],p=c.getContext("2d");return p.getImageData(s.offsetLeft,0,s.offsetWidth,h).data.filter((v,i)=>i%4===3&&v>128).length>60});return [at(0,86),at(1,86)]'); assert.deepEqual(wet, [[false, true, false], [true, false, false]]);
+	assert.ok(await page.run('const all=[...document.querySelector(".track").children],last=all.findLastIndex((e)=>e.matches(".bs-dots"));return all.findIndex((e)=>e.matches(".step"))>last'), "the marks lie on the liquid");
+	for (const look of ["stars", "comets", "pods", "prism", "moons"]) { await page.run(`now.set({look:"${look}"})`); assert.ok(await page.run('return [...document.querySelectorAll(".marks")].every((m)=>m.querySelector("path,circle")&&!/NaN|undefined/.test(m.innerHTML))'), look); }
+	await assert.rejects(page.run('now.set("x")'), /no step "x"/); await assert.rejects(page.run('now.set({draft:"b"})'), /no draft/); await assert.rejects(page.run('now.set({look:"suns"})'), /No look "suns"/);
+	assert.deepEqual(await on(), ["Draft 1", "Two"]); await rests(); errors();
+});
+on("Timeline: waits for an answer, keeps focus as it grows, scrolls to the end, and lets go of what is gone", async ({ page, put, said, rests, errors }) => {
+	await page.run('window.many=Array.from({length:12},(_,i)=>({id:"s"+i,label:"Step "+i}));put("Timeline",{steps:many,onChange:(v)=>said.push(v)})'); await rests();
+	await page.run('document.querySelector("button[title=\'Step 11\']").focus({preventScroll:true});now.set({pending:"Writing it"})');
+	assert.equal(await page.run('return document.querySelector("[role=status]").textContent'), "Writing it"); assert.ok(await page.run('const t=document.querySelector(".bs-timeline");return t.scrollLeft+t.clientWidth>=t.scrollWidth-30')); await nap(1500); assert.ok(await page.frames() > 5, "it churns");
+	await page.run('document.querySelector("button[title=\'Step 11\']").click()'); assert.deepEqual(await said(), [], "nothing can be chosen yet");
+	await page.run('now.set({pending:false,steps:[...many,{id:"new",label:"New",draft:"Draft"}],value:"new",draft:"new"})');
+	assert.deepEqual(await page.run('return [document.activeElement.title,document.querySelector("[role=status]").textContent,document.querySelectorAll(".step").length]'), ["Step 11", "", 13]); await rests();
+	await page.run("now.set({steps:many.slice(0,2)})"); assert.equal(await page.run('return document.querySelectorAll("[aria-pressed=true]").length'), 0); await rests();
+	await page.run("now.set({steps:[]})"); await rests(); errors();
+});
+on("Prompt: the draft outlives rooms, sending waits, and a failure keeps it", async ({ page, put, said, rests, errors }) => {
+	await page.run('window.room=document.createElement("div");room.style.height="160px";room.innerHTML="<button id=inside>in</button>";put("Prompt",{label:"Ask",rooms:[{id:"map",label:"Map",icon:"map",content:room}],items:[{id:"a",label:"A1"}],onChange:(t)=>said.push(t),onRoom:(r)=>said.push(["room",r]),onItems:(i)=>said.push(["items",i.length]),onSend:(t,i)=>new Promise((yes,no)=>{window.yes=yes;window.no=no;said.push(["send",t,i.length])})});host.style.height="600px"');
+	await rests(); const high = () => page.run('return document.querySelector(".box").offsetHeight'), small = await high(); assert.equal(await page.run('const g=document.querySelector(".glance"),c=getComputedStyle(g);return c.visibility+c.textOverflow+g.textContent'), "visibleellipsisAsk…");
+	const b = await page.box("textarea"); await page.click(b.cx, b.cy); await page.send("Input.insertText", { text: "half a prompt" }); assert.deepEqual(await said(), ["half a prompt"]); await rests(); const composed = await high(); assert.ok(composed > small + 40, `${composed} ${small}`);
+	await page.run("said.length=0"); const m = await page.box("[data-room=map]"); await page.click(m.cx, m.cy); await rests(); assert.ok(Math.abs(await high() - composed - 160) <= 1);
+	assert.deepEqual(await page.run('return [document.activeElement.tagName,document.querySelector("textarea").value,document.querySelector(".room").inert]'), ["TEXTAREA", "half a prompt", false]);
+	await page.key("Escape"); await rests(); assert.deepEqual(await said(), [["room", "map"], ["room", null]]); assert.equal(await high(), composed);
+	await page.run("said.length=0"); await page.key("Enter"); await nap(1500); assert.deepEqual(await said(), [["send", "half a prompt", 1]]); assert.ok(await page.frames() > 5, "it churns");
+	await page.key("Enter"); assert.equal((await said()).length, 1, "sent once");
+	await page.run("no()"); await rests(); assert.deepEqual(await page.run('return [document.querySelector("textarea").value,document.querySelector("[role=alert]").checkVisibility()]'), ["half a prompt", true]);
+	await page.key("Enter"); await page.run("yes()"); await rests(); assert.deepEqual(await page.run('return [document.querySelector("textarea").value,document.querySelector(".send").disabled,document.querySelector(".box").offsetHeight]'), ["", true, small]);
+	await page.run('now.set("another");said.length=0;now.compose()'); const x = await page.box(".items button"); await page.click(x.cx, x.cy); assert.deepEqual(await said(), [["items", 0]]);
+	await page.run('now.rest();now.peek("map")'); await rests(); assert.ok(await high() > small + 150); assert.equal(await page.run('return document.querySelector("textarea").value'), "another");
+	// A room taller than the host scrolls inside it.
+	await page.run('room.style.height="2000px"'); await rests(); assert.ok(await page.run('return document.querySelector(".box").getBoundingClientRect().top>=host.getBoundingClientRect().top'));
+	await assert.rejects(page.run('now.open("x")'), /no room "x"/); await page.run("now.destroy()"); assert.equal(await page.run('return document.getElementById("host").childElementCount'), 0); errors();
+});
 on("a plain drawing is styled, and a file put in the page keeps its colours to itself", async ({ page, put, said, rests, errors }) => {
 	await page.run('document.body.innerHTML=bs.drawing("scan")+await (await fetch("/svg/drawings/helper.svg")).text()');
 	const [plain, file] = await page.run('return [...document.querySelectorAll("svg")].map((s)=>getComputedStyle(s).getPropertyValue("--bs-yours")+getComputedStyle(s.querySelector(".ink")).fill)'); assert.match(plain, /light-dark.*none/); assert.match(file, /#.*none/);
 });
 on("labels are text, never markup", async ({ page, put, said, rests, errors }) => {
-	const evil = '<img src=x onerror=said.push(1)>', all = { Nav: { items: [{ id: "a", label: evil }] }, Menu: { label: evil, items: [{ id: "a", label: evil }] }, Slider: { label: evil }, Knob: { label: evil }, Switch: { label: evil }, Vessel: { label: evil }, Tile: { label: evil, drawing: "scan" }, Mark: { label: evil }, Steps: { steps: [{ id: "a", label: evil }] }, Path: { label: evil, d: "M0 0H9", box: [10, 10] }, WorkButton: { words: { ready: evil, working: evil, stopped: evil, done: evil } }, SpotMenu: { label: evil, items: [{ id: "a", label: evil, icon: "note" }] } };
+	const evil = '<img src=x onerror=said.push(1)>', all = { Nav: { items: [{ id: "a", label: evil }] }, Menu: { label: evil, items: [{ id: "a", label: evil }] }, Slider: { label: evil }, Knob: { label: evil }, Switch: { label: evil }, Vessel: { label: evil }, Tile: { label: evil, drawing: "scan" }, Mark: { label: evil }, Steps: { steps: [{ id: "a", label: evil }] }, Path: { label: evil, d: "M0 0H9", box: [10, 10] }, WorkButton: { words: { ready: evil, working: evil, stopped: evil, done: evil } }, Timeline: { label: evil, pending: evil, steps: [{ id: "a", label: evil, draft: evil }] }, Prompt: { label: evil, placeholder: evil, value: evil, items: [{ id: "a", label: evil }] }, SpotMenu: { label: evil, items: [{ id: "a", label: evil, icon: "note" }] } };
 	for (const [name, options] of Object.entries(all)) { await put(`"${name}",${JSON.stringify(options)}`); assert.equal(await page.run('return document.querySelectorAll("img").length'), 0, name); }
 	errors();
 });

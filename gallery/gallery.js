@@ -47,13 +47,28 @@ const stands = {
 		bs.mountSlider(add(at, "fill"), { label: "Travel", value: 9, max: 20, words: (v) => `₹${v}k`, onChange: (v) => travel.set(v, v > 18) });
 	},
 	Path(at) { const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; bs.mountPath(add(at, "fill"), { label: "Day", d: "M20 92C70 92 70 30 130 34S200 104 250 84S320 20 380 26", box: [400, 120], max: 6, value: 2, words: (v) => days[v] }); },
+	Timeline(at) {
+		const box = add(at, "fill"), line = bs.mountTimeline(add(box), { label: "Site report", steps: [["a", "Write up the visit", "Draft 1"], ["b", "Who was there?"], ["c", "Shorter, please", "Draft 2"], ["d", "Add the photos"], ["e", "Now for the client", "Draft 3"], ["f", "Check the dates"]].map(([id, label, draft]) => ({ id, label, draft })), draft: "c" });
+		box.style.cssText = "display:grid;gap:14px;min-width:0";
+		const row = add(box, "stand");
+		bs.mountNav(add(row), { label: "Look", items: ["moons", "stars", "comets", "pods", "prism"].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) })), onChange: (look) => line.set({ look }) });
+		bs.mountSwitch(add(row), { label: "An answer is on its way", onChange: (pending) => line.set({ pending }) });
+	},
+	Prompt(at) {
+		const room = (html) => { const el = document.createElement("div"); el.style.padding = "18px 20px"; el.innerHTML = html; return el; };
+		const map = room(bs.drawing("walk", { size: 190, label: "A route on a map" })), more = room("<b>Templates</b><p>Site report, meeting notes, weekly plan.</p>"); map.firstElementChild.style.margin = "auto";
+		at.style.flexDirection = "column"; at.style.alignItems = "stretch";
+		const stage = add(at); stage.style.cssText = "height:620px;border-radius:18px;background:radial-gradient(color-mix(in srgb,var(--bs-ink) 24%,transparent) 1px,transparent 1.3px) 0 0/22px 22px";
+		const box = bs.mountPrompt(stage, { label: "Ask Sushi", placeholder: (items) => (items.length === 1 ? `Ask about ${items[0].label}…` : items.length ? `Ask about ${items.length} things…` : "Ask Sushi…"), items: [{ id: "a1", label: "Manhole A1" }], rooms: [{ id: "map", label: "Map", icon: "map", content: map }, { id: "more", label: "Templates", icon: "menu", content: more }], onSend: () => new Promise((done) => setTimeout(done, 1600)) });
+		bs.mountNav(add(at), { label: "Keys", items: [["", "Your own"], ["ours", "Ours"], ["gboard", "Gboard"]].map(([id, label]) => ({ id, label })), onChange: (id) => box.useKeyboard(id ? { layout: id === "ours" ? undefined : id, added: true, suggest: true } : null) });
+	},
 	Tile(at) { bs.mountTile(add(at), { drawing: "scan", label: "Inventory" }); bs.mountTile(add(at), { drawing: "helper", label: "Helper" }); bs.mountTile(add(at), { drawing: "jars", label: "Savings", coming: true }); },
 	Switch(at) { at.style.display = "block"; for (const [label, value] of [["Snap things into line", true], ["Show who is here", false], ["Show where fingers land", false]]) bs.mountSwitch(add(at), { label, value, onChange: (on) => label.includes("fingers") && prints.setEnabled(on) }); },
 };
 const prints = bs.mountTouchprints(document.body, { enabled: false });
 const esc = (t) => t.replace(/[&<]/g, (c) => (c === "&" ? "&amp;" : "&lt;"));
 for (const [name, stand] of Object.entries(stands)) {
-	const it = catalogue.controls[name], box = add($("controls"), ["Nav", "Vessel"].includes(name) ? "wide" : "", "section");
+	const it = catalogue.controls[name], box = add($("controls"), ["Nav", "Vessel", "Timeline", "Prompt"].includes(name) ? "wide" : "", "section");
 	box.id = name; box.innerHTML = `<div><h3>${name === "WorkButton" ? "WorkButton, with Steps" : name}</h3><p>${esc(it.use)}</p></div><div class="stand"></div><details><summary>How to use it</summary><p><b>Not for:</b> ${esc(it.avoid)}</p><p><b>The liquid:</b> ${esc(it.liquid)}</p><dl>${Object.entries(it.options).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl><pre>${esc(it.example)}</pre></details>`;
 	stand(box.querySelector(".stand"));
 }

@@ -140,6 +140,45 @@
 			},
 			"example": "mountPath(host, { label: \"Day\", d: \"M20 90C80 10 180 130 300 40\", box: [320, 120], max: 6, words: (v) => days[v] })"
 		},
+		"Prompt": {
+			"mount": "mountPrompt",
+			"from": "bloody-svgs",
+			"source": "src/components/prompt.js",
+			"parts": [
+				"Dots",
+				"Volume",
+				"Spring"
+			],
+			"use": "Where a person writes to an assistant, over the thing they are writing about. It is one object that grows to hold a room, such as a map or a menu, and a keyboard, and the draft is never lost on the way.",
+			"avoid": "A form, or a search box. Two on one page.",
+			"liquid": "Lies in Send once there is something to send, and churns while it is being sent.",
+			"options": {
+				"label": "What the field is for, for a screen reader.",
+				"placeholder": "What an empty field says. Or (items) => string, to name what is attached.",
+				"value": "The draft at the start.",
+				"rooms": "[{ id, label, icon?, content }]. `content` is an element of yours, which keeps its own height. With an icon it has a button. Without one, you open it.",
+				"items": "[{ id, label }], what the draft is about. Each shows as a word that can be taken off.",
+				"keyboard": "Options of mountKeyboard, such as { layout: \"gboard\", suggest: true }, to type on our keys. Without it, a person has their own.",
+				"onSend": "(text, items) => void or a promise. The field empties once it is done. If it fails, the draft stays and it says so.",
+				"onChange": "(text) => void, as the draft changes.",
+				"onItems": "(items) => void, when a person takes one off.",
+				"onRoom": "(id | null) => void, when a room opens or closes.",
+				"onMove": "(open) => void, from 0 to 1 as a room opens, to move the page behind along with it."
+			},
+			"handle": {
+				"set": "(text) changes the draft without calling onChange.",
+				"setItems": "(items) changes what is attached.",
+				"open": "(id | null) opens a room, or closes the one that is open.",
+				"peek": "(id | null) keeps a small room up whenever no other is open, to show how work is going.",
+				"compose": "() puts the caret in the field.",
+				"rest": "() makes it small again. The draft stays.",
+				"send": "() sends it, as the button does.",
+				"useKeyboard": "(options | null) changes the keys and answers with a promise. The draft and caret stay. null gives a person their own.",
+				"setHaptic": "(ms) changes the vibration of the keys, and is kept when they change.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const box = mountPrompt(host, { label: \"Ask Sushi\", placeholder: \"Ask Sushi…\", rooms: [{ id: \"map\", label: \"Map\", icon: \"map\", content: map }], onSend: ask });   // host needs a height\nbox.setItems([{ id: \"a1\", label: \"Manhole A1\" }]);"
+		},
 		"Slider": {
 			"mount": "mountSlider",
 			"from": "bloody-svgs",
@@ -265,6 +304,37 @@
 				"destroy": "() takes it away and stops everything it started."
 			},
 			"example": "mountTile(host, { drawing: \"scan\", label: \"Inventory\", onPress: open })"
+		},
+		"Timeline": {
+			"mount": "mountTimeline",
+			"from": "bloody-svgs",
+			"source": "src/components/timeline.js",
+			"parts": [
+				"Dots",
+				"ROOM",
+				"Volume",
+				"Spring",
+				"Drop",
+				"lobes"
+			],
+			"use": "Going back over a conversation: every exchange along a line, and under it the draft it made. Which exchange you see and which draft you see are chosen apart.",
+			"avoid": "Work being gone through, which is Steps. A date or an amount, which is a Path. More than about a hundred exchanges.",
+			"liquid": "One bead lies on the exchange you are at, and a smaller one on the draft. They run along the line to the next. While an answer is on its way, the bead waits at the end and churns.",
+			"options": {
+				"steps": "[{ id, label, draft? }]. `draft` is what its draft is called, if it made one.",
+				"value": "The id of the exchange you are at. The first, if left out, and null for none.",
+				"draft": "The id of the exchange whose draft you are at. None, if left out.",
+				"pending": "true while an answer is on its way, or a few words saying so. Nothing can be chosen until it is there.",
+				"look": "\"moons\", \"stars\", \"comets\", \"pods\" or \"prism\": what the marks are drawn as.",
+				"mark": "(kind, step, on) => SVG drawn around 0,0, in place of a look. `kind` is step or draft, and `on` goes from 0 to 1 as it is chosen. Only artwork you trust.",
+				"label": "What the line is of, for a screen reader.",
+				"onChange": "({ value, draft }) => void, when a person chooses."
+			},
+			"handle": {
+				"set": "(id) goes to an exchange. ({ steps, value, draft, pending, look }) changes any of them, and what you leave out stays. Neither calls onChange.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const line = mountTimeline(host, { label: \"Site report\", steps: [{ id: \"a\", label: \"Write it up\", draft: \"Draft 1\" }, { id: \"b\", label: \"Shorter, please\" }], draft: \"a\", onChange: show });\nline.set({ pending: \"Writing the second draft\" });"
 		},
 		"Touchprints": {
 			"mount": "mountTouchprints",

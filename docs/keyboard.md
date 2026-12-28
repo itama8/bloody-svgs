@@ -11,7 +11,7 @@ keys.open();
 ```
 
 The host needs a height. The keyboard sits at its foot. With `input` it types into a field of yours and sends that field
-`input` events. `catalogue.json` has every option.
+`input` events. `catalogue.json` has every option. To write to an assistant with it, use `mountPrompt`, which makes room for the keys.
 
 ## The boards
 
