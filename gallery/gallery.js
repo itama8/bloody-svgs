@@ -1,16 +1,16 @@
-// Everything here comes from catalogue.json, in its order, so a new control, object, drawing or icon needs nothing in this file.
+// Everything here comes from catalogue.json, and arrange.js says where it goes. What is new goes first, so a new control, object, drawing or icon needs nothing in this file.
 // ?all also shows what is left out, and ?examples shows every control by its own example.
 import * as bs from "../src/index.js";
 import { icons } from "../src/icons.js";
 import { hand } from "../src/parts/index.js";
 import { mountStage } from "../src/stage/index.js";
-import * as leftOut from "./left-out.js";
+import { leftOut, order } from "./arrange.js";
 import { mountPool } from "./pool.js";
 import { add, example } from "./stand.js";
 
 const json = async (path) => (await fetch(path)).json(), ask = new URLSearchParams(location.search), root = document.documentElement, $ = (id) => document.getElementById(id);
 const [catalogue, stands] = await Promise.all([json("../catalogue.json"), json("./stands.json")]);
-const shown = (kind, left = []) => Object.entries(catalogue[kind]).filter(([name]) => ask.has("all") || !left.includes(name));
+const shown = (kind) => Object.entries(catalogue[kind]).filter(([name]) => ask.has("all") || !leftOut[kind].includes(name));
 
 // The wall. Each card is as tall as what is in it, and the grid closes up around them.
 const wall = $("wall");
@@ -31,11 +31,11 @@ async function card(name, code, fill, wide) {
 	if (wide === undefined && stand.scrollWidth > stand.clientWidth + 1) el.classList.add("is-wide");
 }
 const cards = [];
-for (const [name, it] of shown("controls", leftOut.controls)) {
+for (const [name, it] of shown("controls")) {
 	// The stage's own cards are the objects below.
 	if (name === "Stage") continue;
 	const file = it.source.split("/").at(-1).replace(".js", "");
-	cards.push(async () => {
+	cards.push([name, async () => {
 		const own = !ask.has("examples") && stands.includes(file) ? await import(`./stands/${file}.js`) : undefined;
 		await card(name, it.example, own ? own.default : async (at) => {
 			// Straight from its file, so it shows before anybody has added it to index.js.
@@ -43,13 +43,16 @@ for (const [name, it] of shown("controls", leftOut.controls)) {
 			box.style.minHeight = "120px"; if (/needs a height/.test(it.example)) box.style.height = "460px";
 			await example(box, it.example, await import(from));
 		}, own ? Boolean(own.wide) : undefined);
-	});
+	}]);
 }
-for (const [name] of shown("drawings", leftOut.drawings)) cards.push(() => card(name, `mountTile(host, { drawing: "${name}", label: "${name}" })`, (at) => { bs.mountTile(at, { drawing: name, label: name, quiet: true, size: 180 }); }));
-shown("objects").forEach(([name, { file }], i) => cards.splice(2 + i * 4, 0, () => card(name[0].toUpperCase() + name.slice(1), `await mountStage(host, { label: "${name}", scene: ${name} })`, async (at) => {
+for (const [name] of shown("drawings")) cards.push([name, () => card(name, `mountTile(host, { drawing: "${name}", label: "${name}" })`, (at) => { bs.mountTile(at, { drawing: name, label: name, quiet: true, size: 180 }); })]);
+for (const [name, { file }] of shown("objects")) cards.push([name, () => card(name[0].toUpperCase() + name.slice(1), `await mountStage(host, { label: "${name}", scene: ${name} })`, async (at) => {
 	const box = add(at, "fill"); box.style.cssText = "border-radius:16px;overflow:clip";
 	await mountStage(box, { scene: await json(`../${file}`), label: name });
-}, i % 3 === 0)));
+}, true)]);
+// A sort keeps ties as they were, so new things stay in the catalogue's order: on the site, newest first.
+const place = (name) => (Object.values(leftOut).flat().includes(name) ? order.length : order.indexOf(name));
+cards.sort(([a], [b]) => place(a) - place(b));
 
 // The pool, and the icons that work it.
 const pool = mountPool($("pool"), "drop"), before = [], themes = ["", ...catalogue.themes];
@@ -78,5 +81,5 @@ const tools = Object.keys(icons).map((name) => {
 });
 for (const [name, b] of tools) b.setAttribute("aria-pressed", String(name === now));
 await pool.ready;
-for (const make of cards) await make();
+for (const [, make] of cards) await make();
 root.dataset.ready = "";

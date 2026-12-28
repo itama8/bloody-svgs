@@ -54,10 +54,11 @@ A new control is one file in `src/components/`, one line in `src/index.js` and o
 `example`. For something better to play with, add a stand: `gallery/stands/<the same file name>.js`. Few words there: things to press.
 
 Every push to `main` puts the gallery on https://itama8.github.io/bloody-svgs/, newest first. New objects, drawings and icons show up too.
+`gallery/arrange.js` gives things their place on the wall, or leaves them out.
 
 ```sh
 npm install
-npm run gallery     # then open http://127.0.0.1:8470/gallery/, or /gallery/?all for the older drawings too
+npm run gallery     # then open http://127.0.0.1:8470/gallery/, or /gallery/?all for what is left out too
 npm run build       # after changing anything in src/
 npm run check       # the design rules a machine can check
 npm test            # needs Chromium, or another one named by CHROMIUM
