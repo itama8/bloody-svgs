@@ -22,6 +22,10 @@ The host needs a height. The keyboard sits at its foot. With `input` it types in
 | `samsung` | Letters, the first symbol page, and one screen of emoji |
 | `sogou` | Letters |
 
+`added: true` brings pages of ours that a phone does not have, in its own shape. Only Gboard has them: engineering symbols, on the
+key that would open the number pad, and every emoji with search in place of the one drawn screen. Holding a symbol then types a
+related one, so every symbol on our own board can be typed there too. Without `added`, a board is as the phone has it.
+
 A page is missing where we found no real picture of it to draw from. The key that leads there is faded and does nothing.
 The same goes for search, GIF, dictation and the rest of a phone's toolbar, which are drawn but not made.
 
@@ -37,7 +41,7 @@ The same goes for search, GIF, dictation and the rest of a phone's toolbar, whic
 ## Changing a board
 
 `src/keyboard/layouts.json` holds every phone's board as data, in the units it was measured in, with where that came from and
-what we are unsure of. Change it there and run `npm run build`. `plain.svg` is ours, kept by hand, and gives the others their
+what we are unsure of. `added` in it holds the pages of ours. Change it there and run `npm run build`. `plain.svg` is ours, kept by hand, and gives the others their
 line and shared icons. Draw from an official page or a real screenshot, never from memory, and copy no logo, icon or font.
 
 `emoji.txt` is made by `scripts/emoji-list.py`, which says what it needs.

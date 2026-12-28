@@ -11,7 +11,7 @@ const pageOrder = Object.keys(symbolPages);
 const symbolAlternates = new Map(Object.entries({
 	1: '½', 2: '²', 3: '³', 4: '¼', 5: '%', 0: '°', '-': '–', '+': '±', '*': '×', '/': '÷', '"': '″', "'": '′',
 	'±': '∓', '×': '·', '=': '≡', '≈': '∼', '≤': '<', '≥': '>', '√': '∛', '∞': '∝',
-	'°': '°C', '²': 'm²', '³': 'm³', 'Ø': '⌀', 'Δ': 'δ', 'π': 'φ', 'µ': 'λ', 'Ω': 'ω', 'θ': 'α', 'Σ': 'σ',
+	'$': '₹', '°': '°C', '²': 'm²', '³': 'm³', 'Ø': '⌀', 'Δ': 'δ', 'π': 'φ', 'µ': 'λ', 'Ω': 'ω', 'θ': 'α', 'Σ': 'σ',
 	'%': '‰', '′': '″', '½': '¾', '∠': '⊥', '→': '←', '↑': '↓', 'ρ': 'γ', '^': '⁴', '✓': '✗',
 }));
 // A number nearly always comes next, so these go to the digits instead of back to letters.
@@ -22,7 +22,7 @@ const letterKeys = new Map(Array.from(letters, (letter, index) => {
 }));
 const fixedKeys = new Map([['Enter', '\n'], ['Space', ' '], ['Tab', '\t']]);
 // Boards drawn as separate pages have one key per destination instead of a toggle.
-export const pageKeys = { Letters: 'letters', Symbols: 'symbols', MoreSymbols: 'moreSymbols', Emoji: 'emoji' };
+export const pageKeys = { Letters: 'letters', Symbols: 'symbols', MoreSymbols: 'moreSymbols', Engineering: 'engineering', Emoji: 'emoji' };
 const shiftDoubleTapMs = 300;
 
 const words = new Intl.Segmenter(undefined, { granularity: 'word' });
@@ -62,8 +62,9 @@ export function createPhoneKeyboardTyping(pages) {
 	/** What holding a key types. Letters take theirs from the artwork. */
 	function alternateFor(id, printed) {
 		if (mode === 'letters') return printed || undefined;
-		// A phone's own symbol page has only what is drawn on it.
-		return symbolPages[mode] && !pages ? symbolAlternates.get(keyValue(id)) : undefined;
+		// A phone's own symbol pages are left as that phone has them, unless the engineering page is added.
+		if (pages && !pages.engineering) return undefined;
+		return symbolPages[mode] ? symbolAlternates.get(keyValue(id)) : undefined;
 	}
 
 	/** The page to show after typing `text` on a symbol page. `before` is what precedes it. */

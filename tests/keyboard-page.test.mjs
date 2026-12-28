@@ -41,10 +41,12 @@ const on = (name, options, run) => test(name, async () => {
 	} finally { await page.close(); }
 });
 
-const targets = { Letters: "letters", Symbols: "symbols", MoreSymbols: "symbols-2", Emoji: "emoji" }, routes = { letters: [], symbols: ["Symbols"], "symbols-2": ["Symbols", "MoreSymbols"], emoji: ["Emoji"] };
+const targets = { Letters: "letters", Symbols: "symbols", MoreSymbols: "symbols-2", Engineering: "engineering", Emoji: "emoji" }, routes = { letters: [], symbols: ["Symbols"], "symbols-2": ["Symbols", "MoreSymbols"], emoji: ["Emoji"], engineering: ["Symbols", "Engineering"] };
+/** The phones as they are, and each that has pages of ours with those. The emoji panel has a test of its own. */
+const boards = [...keyboards.map((it) => ({ ...it, added: false })), ...keyboards.filter((it) => it.added).map((it) => ({ ...it, name: `${it.name} and ours`, pages: [...it.pages, ...it.added].filter(({ page }) => !page.startsWith("emoji")), added: true }))];
 
 describe("the keyboard", { concurrency: 3 }, () => {
-for (const { id, name, pages = [] } of keyboards) for (const wanted of ["letters", ...pages.map(({ page }) => page)]) on(`${name}, ${wanted}: every key types what it shows, changes page, or says it can't`, { layout: id }, async ({ keys, press, value, clear, get }) => {
+for (const { id, name, pages = [], added } of boards) for (const wanted of ["letters", ...pages.map(({ page }) => page)]) on(`${name}, ${wanted}: every key types what it shows, changes page, or says it can't`, { layout: id, added }, async ({ keys, press, value, clear, get }) => {
 	const now = () => get('shown().querySelector("svg").dataset.page');
 	const reach = async () => { if (await now() === wanted) return; if (await now() !== "letters") await press("Letters"); for (const step of routes[wanted]) await press(step); assert.equal(await now(), wanted); };
 	await reach();
@@ -53,14 +55,14 @@ for (const { id, name, pages = [] } of keyboards) for (const wanted of ["letters
 		const typed = await value();
 		assert.ok(label, `${key} has a name`);
 		if (inert) assert.equal(typed, "ab", `${key} is out of use`);
-		else if (key in targets) assert.equal(await now(), targets[key], key);
+		else if (key in targets) assert.equal(await now(), added && key === "Emoji" ? "emoji-keys" : targets[key], key);
 		else if (key === "Shift") { assert.equal(typed, "ab"); await nap(320); await press("Shift"); }
 		else assert.equal(typed, { Backspace: "a", Enter: "ab\n", Space: "ab ", Tab: "ab\t" }[key] ?? `ab${/^Key[A-Z]$/.test(key) ? text.toLowerCase() : text}`, key);
 	}
 });
 
-for (const { id, name, pages = [] } of [{ name: "Ours" }, ...keyboards]) {
-	on(`${name}: thumbs, slips, holds, Shift and held page keys`, { layout: id }, async ({ page, down, up, move, tap, touch, point, press, value, clear, keys, get, until }) => {
+for (const { id, name, pages = [], added } of [{ name: "Ours" }, ...boards]) {
+	on(`${name}: thumbs, slips, holds, Shift and held page keys`, { layout: id, added }, async ({ page, down, up, move, tap, touch, point, press, value, clear, keys, get, until }) => {
 		const a = await point("KeyA", 1), s = await point("KeyS", 2);
 		for (const [first, second] of [[a, s], [s, a]]) { await clear(); for (let i = 0; i < 4; i++) { await down(a); await down(s); await up(first); await up(second); } assert.equal(await value(), "asasasas", "in the order they land"); }
 		await clear(); await down(a); await move({ ...a, x: a.x + 30 }); await up({ ...a, x: a.x + 30 }); assert.equal(await value(), "a", "a quick slip keeps the key");
@@ -86,13 +88,16 @@ for (const { id, name, pages = [] } of [{ name: "Ours" }, ...keyboards]) {
 		}
 		await clear(); await page.run('key("KeyS").click()'); assert.equal(await value(), "s", "a screen reader can press it");
 	});
-	on(`${name}: swiped and suggested words`, { layout: id, suggest: true }, async ({ page, swipe, press, tap, at, until, value, clear, get }) => {
+	on(`${name}: swiped and suggested words`, { layout: id, added, suggest: true }, async ({ page, swipe, press, tap, at, until, value, clear, get }) => {
 		await swipe("hello"); await until('field.value==="Hello"', "the first swipe");
 		assert.ok(await get('root.querySelector(".words").getBoundingClientRect().bottom<=shown().querySelector("g[data-key=KeyQ] rect").getBoundingClientRect().top+1'), "the words fit above the keys");
 		await swipe("people"); assert.equal(await value(), "Hello people"); await press("Backspace"); assert.equal(await value(), "Hello");
 		await clear(); for (const letter of "HWLLO") await press(`Key${letter}`);
 		assert.ok((await get('[...root.querySelectorAll(".words button")].map((b)=>b.textContent)')).includes("hello"));
 		await tap(await at('[...root.querySelectorAll(".words button")].find((b)=>b.textContent==="hello")')); await until('field.value==="hello"', "the picked word");
+		assert.equal(await get('[...root.querySelectorAll("[data-taken]")].filter((b)=>b.checkVisibility()).map((b)=>b.textContent).join()'), "hello", "it shows as taken");
+		await until('![...root.querySelectorAll(".words button")].some((b)=>b.checkVisibility()&&b.textContent)', "the row to clear");
+		assert.ok(await get('((deck)=>Math.abs(keys.heightFor(deck.width)-deck.height)<1)(root.querySelector(".deck").getBoundingClientRect())'), "it knows its height");
 	});
 }
 
@@ -102,6 +107,33 @@ on("Ours: emoji by grid and by search, and three pages of symbols", {}, async ({
 	assert.equal(await get('root.querySelector(".find input").value'), "fire"); assert.equal(await value(), "😀", "a search is not typed into the text");
 	await tap(await at('root.querySelector(".find-results .emoji-cell")')); assert.equal(await value(), "😀🔥");
 	await press("Symbols"); await press("Shift"); await press("KeyU"); assert.equal(await value(), "😀🔥≤"); await press("KeyW"); assert.equal(await value(), "😀🔥≤2", "a number follows");
+});
+
+on("Gboard and ours: every symbol of our own board can be typed", { layout: "gboard", added: true }, async ({ page, get, press, point, down, up, value, clear }) => {
+	/** What each page shows, and what holding its keys types, as the keys are labelled. */
+	const marks = async (ways) => {
+		const found = new Set();
+		for (const way of ways) {
+			for (const key of way) await press(key);
+			for (const label of await get('[...shown().querySelectorAll(".hit")].filter((b)=>b.checkVisibility()).map((b)=>b.getAttribute("aria-label"))'))
+				for (const mark of label.split(", hold for ")) if ([...mark].length < 3 && !/^[a-z]$/i.test(mark)) found.add(mark);
+			await press(await get('key("Letters")?"Letters":"Symbols"'));
+		}
+		return found;
+	};
+	const theirs = await marks([["Symbols"], ["Symbols", "Engineering"], ["Symbols", "MoreSymbols"]]);
+	for (const key of ["Symbols", "Engineering", "PlusMinusSign", "Digit5", "Engineering"]) await press(key);
+	const squared = await point("SuperscriptTwo"); await down(squared); await nap(520); await up(squared); assert.equal(await value(), "±5m²", "a digit follows, and a hold types the mark in the corner");
+	await clear(); await page.run("await put({})"); const ours = await marks([["Symbols"], ["Symbols", "Shift"], ["Symbols", "Shift", "Shift"]]);
+	assert.ok(ours.size > 80); assert.deepEqual([...ours].filter((mark) => !theirs.has(mark)), []);
+});
+
+on("Gboard and ours: every emoji, with search", { layout: "gboard", added: true, suggest: true }, async ({ clear, press, swipe, tap, at, until, get, value }) => {
+	await swipe("hello"); await until('field.value==="Hello"', "the first swipe"); await clear("pipe");
+	await press("Emoji"); await until('root.querySelector(".emoji-grid .emoji-cell")');
+	assert.ok(await get('((grid,keys,icon)=>grid.height>120&&grid.bottom<=keys.top+1&&icon.width>8)(root.querySelector(".emoji-grid").getBoundingClientRect(),key("Search").getBoundingClientRect(),root.querySelector(".emoji-tabs svg use").getBoundingClientRect())'), "the grid ends above its keys, and has its icons");
+	await press("Search"); await swipe("fire"); assert.deepEqual(await get('[root.querySelector(".find input").value,field.value]'), ["fire", "pipe"], "a search is not typed into the text");
+	await tap(await at('root.querySelector(".find-results .emoji-cell")')); assert.equal(await value(), "pipe 🔥"); await press("KeyS"); assert.equal(await value(), "pipe 🔥s");
 });
 
 on("it sends, keeps the text when that fails, and types into a field of yours", {}, async ({ page, press, tap, at, value, get, until }) => {

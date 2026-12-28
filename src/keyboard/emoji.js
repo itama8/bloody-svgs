@@ -100,14 +100,14 @@ function readEmoji(load) {
 export const emojiStyles = `
 	.deck { position: relative; }
 	/* The padding is the bottom row of keys, which stays in reach. It is a share of the width, as the drawn keys are. */
-	.emoji { position: absolute; inset: 0; padding-bottom: 17.6%; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; }
+	.emoji { position: absolute; inset: 0; padding-bottom: var(--emoji-foot, 17.6%); box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; }
 	.emoji > * { pointer-events: auto; }
 	.emoji-tabs { flex: none; display: flex; height: 42px; padding-inline: 4px; }
 	.deck button:not(.hit) { border: 0; padding: 0; background: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 	.deck button:focus-visible { outline: 1px dashed currentColor; outline-offset: -2px; }
 	.find-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--bs-yours); }
 	.emoji-tabs button { position: relative; flex: 1; min-width: 0; display: grid; place-items: center; touch-action: manipulation; opacity: .62; }
-	.emoji-tabs svg { color: inherit; width: 21px; height: 21px; fill: none; stroke: currentColor; }
+	.emoji-tabs svg { color: inherit; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 	.emoji-tabs button[aria-current] { opacity: 1; color: var(--bs-yours); }
 	.emoji-tabs button[aria-current]::after { content: ''; position: absolute; bottom: 2px; width: 18px; height: 2.5px; border-radius: 2px; background: currentColor; }
 	.emoji-grid { flex: 1; min-height: 0; margin: 3px 4px 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;

@@ -218,7 +218,7 @@ test('a word spelled out after a swipe is taken back can be swiped next time', a
 });
 
 const { keyboards } = JSON.parse(await read("layouts.json"));
-const files = keyboards.flatMap(({ id, pages = [] }) => [{ id, name: id, page: "letters" }, ...pages.map(({ page, rows }) => ({ id, name: `${id}-${page}`, page, rows }))]);
+const files = keyboards.flatMap(({ id, pages = [], added = [] }) => [{ id, name: id, page: "letters" }, ...[...pages, ...added].map(({ page, rows }) => ({ id, name: `${id}-${page}`, page, rows }))]);
 const entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
 
 test('every keyboard has symbol and emoji pages, or says which are missing', () => {
@@ -248,7 +248,8 @@ for (const { name, page, rows } of files) {
 			const items = rows.flatMap(row => row.keys);
 			const emoji = items.flatMap(item => item.emoji?.split(' ') ?? []);
 			const marks = items.flatMap(item => Array.from(item.marks ?? item.digits ?? ''));
-			assert.ok(emoji.length || marks.length);
+			// The keys under the emoji panel are all controls.
+			assert.equal(Boolean(emoji.length || marks.length), page !== 'emoji-keys');
 			assert.deepEqual([...svg.matchAll(/class="emoji flat">\s*<rect[^>]*>\s*<text[^>]*>([^<]+)</g)].map(match => match[1]), emoji);
 			assert.deepEqual([...svg.matchAll(/<g data-key="\w+">\s*<rect[^>]*>\s*<text[^>]*>([^<]+)</g)]
 				.map(match => entities[match[1]] ?? match[1]), marks);

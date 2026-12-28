@@ -13,6 +13,6 @@ setFeel({ pace: 70 });
 const s = scope(host, "x", "");
 new Dots(s, s.el).step(0.016, new Volume((x: number, y: number) => [x, y]));
 void mountStage(host, { scene: {} }).then((stage) => stage.destroy());
-void mountKeyboard(host, { layout: "gboard", suggest: true, onSend: (text) => void text.trim() }).then((keys) => keys.open());
+void mountKeyboard(host, { layout: "gboard", added: true, suggest: true, onSend: (text) => void text.trim() }).then((keys) => { keys.open(); void keys.heightFor(390).toFixed(); });
 // @ts-expect-error A state nobody knows.
 mountWorkButton(host, { words: { ready: "", working: "", stopped: "", done: "" } }).set({ state: "busy" });
