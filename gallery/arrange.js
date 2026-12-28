@@ -1,5 +1,5 @@
 // How the wall is arranged. Anything not named here is new, and goes in front of all of it until it gets a place.
-export const order = ["Cursors", "Knob", "Mark", "Slider", "Switch", "SpotMenu", "drop", "Nav", "WorkButton", "Steps", "Vessel", "Keyboard", "Menu"];
+export const order = ["Cursors", "Knob", "Mark", "Slider", "Switch", "SpotMenu", "drop", "Keyboard", "Vessel", "Nav", "Menu", "Steps", "WorkButton"];
 /** Left out, unless the gallery is opened with ?all. They are still in the library. */
 export const leftOut = {
 	controls: ["Area", "Prompt", "Question", "Talk", "Tasks", "Timeline", "Tools", "Path", "Tile", "Touchprints"],
