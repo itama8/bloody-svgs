@@ -12,9 +12,10 @@ npm install && npm run gallery    # then open http://127.0.0.1:8470/gallery/
 
 ## In an app
 
-It is not on npm. Install it from a folder beside your app:
+It is not on npm. Install it from GitHub, or from a folder beside your app while you work on both:
 
 ```sh
+npm install github:itama8/bloody-svgs
 npm install ../bloody-svgs
 ```
 
