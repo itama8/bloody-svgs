@@ -1,8 +1,10 @@
 import * as bs from "../../src/index.js";
 import { loadKeyboard, mountKeyboard } from "../../src/keyboard/index.js";
+import { leftOut } from "../arrange.js";
 import { add } from "../stand.js";
 
-const { keyboards } = await (await fetch(new URL("../../catalogue.json", import.meta.url))).json();
+const all = (await (await fetch(new URL("../../catalogue.json", import.meta.url))).json()).keyboards;
+const keyboards = Object.fromEntries(Object.entries(all).filter(([id]) => new URLSearchParams(location.search).has("all") || !leftOut.keyboards.includes(id)));
 export const wide = true;
 export default async (at) => {
 	at.classList.add("column");
