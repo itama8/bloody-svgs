@@ -1,6 +1,7 @@
 import * as bs from "../src/index.js";
 import { icons } from "../src/icons.js";
 import { art } from "../src/drawings/art.js";
+import { mountKeyboard } from "../src/keyboard/index.js";
 import { mountStage } from "../src/stage/index.js";
 
 const catalogue = await (await fetch("../catalogue.json")).json(), $ = (id) => document.getElementById(id), root = document.documentElement;
@@ -60,6 +61,16 @@ for (const [name, { shows }] of Object.entries(art)) { const box = add($("drawin
 $("pictures").innerHTML = Object.entries(catalogue.pictures).map(([name, file]) => `<img src="../${file}" alt="${name}">`).join("");
 $("icons").innerHTML = Object.keys(icons).map((name) => `<div>${bs.icon(name)}<small>${name}</small></div>`).join("");
 $("ink").innerHTML = Object.entries(catalogue.tokens).filter(([, t]) => t.value.includes("#")).map(([name, t]) => `<div><i style="background:var(${name})"></i><b>${name}</b><br>${t.means}</div>`).join("");
+let keys, asked = 0;
+const showKeyboard = async (layout) => {
+	const mine = ++asked, next = document.createElement("div"); next.style.height = "100%";
+	const made = await mountKeyboard(next, { layout: layout || undefined, suggest: true });
+	if (mine !== asked) return made.destroy();
+	keys?.destroy(); $("keyboard").replaceChildren(next); keys = made; keys.open(false);
+	const { missing } = catalogue.keyboards[layout] ?? {}; $("undrawn").textContent = missing ? `Not drawn: ${missing}` : "";
+};
+bs.mountNav(add($("layouts")), { label: "Keyboard", items: [["", "Ours"], ["ios", "iPhone"], ["gboard", "Gboard"], ["samsung", "Samsung"], ["swiftkey", "SwiftKey"], ["sogou", "Sogou"]].map(([id, label]) => ({ id, label })), onChange: showKeyboard });
+await showKeyboard("");
 let stage;
 const showObject = async (name) => { const scene = await (await fetch(`../src/stage/objects/${name}.json`)).text(); stage?.destroy(); stage = undefined; stage = await mountStage($("stage"), { scene, label: name }); };
 bs.mountNav(add($("which")), { label: "Object", items: Object.keys(catalogue.objects).map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) })), value: "pool", onChange: showObject });

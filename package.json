@@ -24,6 +24,11 @@
 		},
 		"./stage/objects/*": "./src/stage/objects/*",
 		"./stage/feel.wasm": "./src/stage/feel.wasm",
+		"./keyboard": {
+			"types": "./types/keyboard/index.d.ts",
+			"default": "./src/keyboard/index.js"
+		},
+		"./keyboard/*": "./src/keyboard/*",
 		"./react": {
 			"types": "./types/react.d.ts",
 			"default": "./src/react.js"

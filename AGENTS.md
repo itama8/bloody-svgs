@@ -14,6 +14,7 @@ UI drawn in ink and filled with liquid, for our apps. Plain ES modules and SVG, 
 | Use a control | Look under `controls`. Copy its `example`. |
 | Show a feature, a template or an empty state | Look under `drawings`. Use `mountTile`, or `drawing(name)` for a still one. |
 | Make a control that isn't there | [docs/composing.md](docs/composing.md). Start from the `parts`. |
+| Type without the phone's own keyboard | [docs/keyboard.md](docs/keyboard.md). `mountKeyboard`, from `bloody-svgs/keyboard`. |
 | Draw something that isn't there | [docs/drawing.md](docs/drawing.md). Start from the nearest drawing. |
 | Make an object to handle | [blood/README.md](blood/README.md). It is data, not code. |
 | Change a colour, or how everything moves | The tokens in CSS, or `setFeel`. Never inside one control. |
@@ -30,7 +31,7 @@ snap.set(false);   // moves it, and does not call onChange
 snap.destroy();    // takes it away, with everything it started
 ```
 
-- Every control is `mount…(element, options)`. It brings its own CSS. `mountStage` is the one that you have to await.
+- Every control is `mount…(element, options)`. It brings its own CSS. `mountStage` and `mountKeyboard` are the ones that you have to await.
 - In React: `<Bloody mount={mountSwitch} label="Snap" value={on} onChange={setOn} />`, from `bloody-svgs/react`.
 - Dark and light follow the page's `color-scheme`. If your app switches by hand, call `repaint()` after.
 - Labels may be anything a person typed. `rider`, `under` and added artwork are markup, so give them only what you trust.
@@ -44,8 +45,9 @@ snap.destroy();    // takes it away, with everything it started
 | `src/components/` | One control in each file, with `about`: its page in the catalogue |
 | `src/drawings/` | The drawings, and the moves they may use |
 | `src/stage/`, `blood/` | Objects to handle, and the simulation behind them |
+| `src/keyboard/` | The keyboard, its word lists, and `layouts.json`: every phone's board as data |
 | `svg/pictures/` | Finished artwork, kept by hand |
-| `svg/drawings/`, `svg/icons/`, `types/`, `catalogue.json` | Made by `npm run build`. Don't edit them, and do commit them. |
+| `src/keyboard/boards/` but `plain.svg`, `svg/drawings/`, `svg/icons/`, `types/`, `catalogue.json` | Made by `npm run build`. Don't edit them, and do commit them. |
 
 A new control is one file in `src/components/`, one line in `src/index.js`, one stand in `gallery/gallery.js` and one test.
 

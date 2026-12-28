@@ -14,6 +14,7 @@ for (const [name, how] of Object.entries({ "wide and light": { width: 1100 }, "p
 			assert.equal(await page.run('return document.querySelectorAll("#Switch [aria-checked=true]").length'), 2);
 		}
 		if (how.calm) { await page.run("scrollTo(0,0)"); await nap(1200); assert.equal(await page.frames(), 0); }
+		assert.ok(await page.run('const at=document.getElementById("keyboard").getBoundingClientRect(),is=document.querySelector("#keyboard .bs-keyboard").shadowRoot.querySelector(".panel").getBoundingClientRect();return is.top>=at.top&&is.bottom<=at.bottom+1&&is.height>200'), "the keyboard is in its place");
 		assert.deepEqual(page.errors, []);
 	} finally { await page.close(); }
 });

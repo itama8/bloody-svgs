@@ -32,6 +32,7 @@ An app gets only the controls it imports. `bloody-svgs/react` has an adapter for
 - [The language](docs/language.md): what ink, liquid and each colour mean
 - [Composing](docs/composing.md): making a new control from the parts
 - [Drawing](docs/drawing.md): making a new drawing or icon
+- [The keyboard](docs/keyboard.md): typing on an iPhone, Gboard, Samsung, SwiftKey or Sogou board, or ours
 - [The stage](blood/README.md): objects and fluids, simulated in Blood
 
 MIT. [NOTICE.md](NOTICE.md) credits the work of others in it.

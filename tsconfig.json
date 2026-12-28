@@ -1,4 +1,4 @@
 {
 	"compilerOptions": { "allowJs": true, "checkJs": false, "declaration": true, "emitDeclarationOnly": true, "outDir": "types", "rootDir": "src", "target": "es2024", "module": "nodenext", "moduleResolution": "nodenext", "lib": ["es2024", "dom", "dom.iterable"], "skipLibCheck": true, "strict": false, "types": [] },
-	"include": ["src/index.js", "src/parts/index.js", "src/tokens.js", "src/stage/index.js", "src/react.js"]
+	"include": ["src/index.js", "src/parts/index.js", "src/tokens.js", "src/stage/index.js", "src/keyboard/index.js", "src/react.js"]
 }

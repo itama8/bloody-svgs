@@ -4,6 +4,7 @@ import { art } from "../src/drawings/art.js";
 import { css as motion, moves } from "../src/drawings/motion.js";
 import { icons } from "../src/icons.js";
 import { themes, tokens } from "../src/tokens.js";
+import { boards, keyboards } from "./boards.mjs";
 
 export const root = new URL("..", import.meta.url);
 export const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -17,6 +18,8 @@ export async function collect() {
 	}
 	const stage = await import("../src/stage/index.js");
 	controls.Stage = { mount: "mountStage", from: "bloody-svgs/stage", source: "src/stage/index.js", parts: [], ...stage.about, handle: { destroy: "() takes it away." } };
+	const keyboard = await import("../src/keyboard/index.js");
+	controls.Keyboard = { mount: "mountKeyboard", from: "bloody-svgs/keyboard", source: "src/keyboard/index.js", parts: [], ...keyboard.about, handle: { ...keyboard.about.handle, destroy: "() takes it away." } };
 	const parts = {};
 	for (const file of readdirSync(new URL("src/parts/", root)).sort()) {
 		if (file === "index.js") continue;
@@ -31,6 +34,7 @@ export async function collect() {
 		icons: Object.keys(icons),
 		pictures: Object.fromEntries(readdirSync(new URL("svg/pictures/", root)).sort().map((file) => [file.replace(".svg", ""), `svg/pictures/${file}`])),
 		objects: Object.fromEntries(readdirSync(new URL("src/stage/objects/", root)).sort().map((file) => { const it = JSON.parse(read(`src/stage/objects/${file}`)); return [file.replace(".json", ""), { file: `src/stage/objects/${file}`, holds: [...(it.things ?? []), ...(it.fluids ?? [])].map((x) => x.label) }]; })),
+		keyboards: Object.fromEntries(keyboards().map(({ id, name, version, summary, pages = [], missing }) => [id, { name, version, summary, pages: ["letters", ...pages.map(({ page }) => page)], ...(missing && { missing }) }])),
 		tokens: Object.fromEntries(Object.entries(tokens).map(([name, it]) => [`--bs-${name}`, it])),
 		themes: Object.keys(themes),
 	};
@@ -41,7 +45,7 @@ export const flat = (scheme) => (name) => { const v = tokens[name].value, two = 
 
 /** Every file `npm run build` writes. */
 export async function files() {
-	const out = { "catalogue.json": `${JSON.stringify(await collect(), null, "\t")}\n` }, light = flat("light"), dark = flat("dark");
+	const out = { "catalogue.json": `${JSON.stringify(await collect(), null, "\t")}\n`, ...boards() }, light = flat("light"), dark = flat("dark");
 	const vars = (get) => ["ink", "yours", "paper"].map((n) => `--bs-${n}:${get(n)}`).join(";"), look = motion.split("\n").filter((line) => /^\.bs-art/.test(line) && !/later/.test(line)).join("\n");
 	for (const [name, { shows, art: shapes }] of Object.entries(art)) {
 		const still = shapes.replace(/<(?:path|circle|rect)[^>]*class="[^"]*\blater\b[^"]*"[^>]*\/>/g, (el) => (/m-write/.test(el) ? el : ""));
