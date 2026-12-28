@@ -1,0 +1,57 @@
+export { suggestionHeight } from "./board.js";
+export declare const about: {
+    use: string;
+    avoid: string;
+    liquid: string;
+    options: {
+        layout: string;
+        suggest: string;
+        words: string;
+        learned: string;
+        emoji: string;
+        input: string;
+        launcher: string;
+        haptic: string;
+        onSend: string;
+        onSize: string;
+        files: string;
+    };
+    handle: {
+        open: string;
+        close: string;
+        setHaptic: string;
+        finishWord: string;
+        refreshWords: string;
+    };
+    example: string;
+};
+/** Like the stage this waits, since it fetches its artwork first. `host` needs a height: the keyboard sits at its foot.
+ * @param {Element} host
+ * @param {{ layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou", suggest?: boolean, words?: string[], learned?: { load(): any, save(kept: any): void }, emoji?: { load(): any, save(kept: any): void }, input?: HTMLInputElement | HTMLTextAreaElement, launcher?: HTMLElement, haptic?: number, onSend?: (text: string) => void | Promise<void>, onSize?: (rect: DOMRect | null) => void, files?: string | URL }} [options]
+ * @returns {Promise<{ open(focus?: boolean): void, close(): void, setHaptic(ms: number): void, finishWord(): void, refreshWords(): void, destroy(): void }>} */
+export declare function mountKeyboard(host: Element, { layout, suggest, words, learned, emoji, input, launcher, haptic, onSend, onSize, files }?: {
+    layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou";
+    suggest?: boolean;
+    words?: string[];
+    learned?: {
+        load(): any;
+        save(kept: any): void;
+    };
+    emoji?: {
+        load(): any;
+        save(kept: any): void;
+    };
+    input?: HTMLInputElement | HTMLTextAreaElement;
+    launcher?: HTMLElement;
+    haptic?: number;
+    onSend?: (text: string) => void | Promise<void>;
+    onSize?: (rect: DOMRect | null) => void;
+    files?: string | URL;
+}): Promise<{
+    open(focus?: boolean): void;
+    close(): void;
+    setHaptic(ms: number): void;
+    finishWord(): void;
+    refreshWords(): void;
+    destroy(): void;
+}>;

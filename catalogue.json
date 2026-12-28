@@ -360,6 +360,37 @@
 				"destroy": "() takes it away."
 			},
 			"example": "import { mountStage } from \"bloody-svgs/stage\";\nawait mountStage(host, { label: \"Buoys in a tank\", scene: pool })"
+		},
+		"Keyboard": {
+			"mount": "mountKeyboard",
+			"from": "bloody-svgs/keyboard",
+			"source": "src/keyboard/index.js",
+			"parts": [],
+			"use": "Typing inside a demo, a canvas or a kiosk where the phone's own keyboard can't come up, or showing how something types on a particular phone.",
+			"avoid": "An ordinary form. The person's own keyboard knows their language and their words.",
+			"liquid": "None yet. The keys are ink, and what the person chose is in their colour.",
+			"options": {
+				"layout": "\"ios\", \"gboard\", \"samsung\", \"swiftkey\" or \"sogou\". Without it, a board of our own, with every emoji, emoji search and engineering symbols.",
+				"suggest": "true for swiped words, corrections and completions, in English. It fetches a list of 1 MB, and nothing typed leaves the page.",
+				"words": "Names and terms of yours to suggest, beside the English ones.",
+				"learned": "{ load, save } to keep the words a person uses between visits. Without it they last until the page closes.",
+				"emoji": "{ load, save } to keep the emoji used last and the skin tone. Our own board only.",
+				"input": "A field of yours to type into. The keyboard then hides its own, and leaves sending to you.",
+				"launcher": "A button of yours that opens and closes it. Without it, it brings its own.",
+				"haptic": "Milliseconds of vibration for each key, where the phone allows it.",
+				"onSend": "(text) => void or a promise, when Send is pressed. The field empties once it is done. Without it, the text is copied.",
+				"onSize": "(rect | null) => void, with the room it takes while it is open.",
+				"files": "Where the files of src/keyboard are, if your bundler moved them. A folder, ending in /."
+			},
+			"handle": {
+				"open": "(focus = true) opens it.",
+				"close": "() closes it. The text stays.",
+				"setHaptic": "(ms) changes the vibration.",
+				"finishWord": "() counts the last word as used. Call it before you empty a field of yours.",
+				"refreshWords": "() reads a field of yours again, after you changed it.",
+				"destroy": "() takes it away."
+			},
+			"example": "import { mountKeyboard } from \"bloody-svgs/keyboard\";\nconst keys = await mountKeyboard(host, { layout: \"gboard\", suggest: true });   // host needs a height\nkeys.open();"
 		}
 	},
 	"parts": {
@@ -686,6 +717,61 @@
 				"Level transmitter",
 				"Wet well"
 			]
+		}
+	},
+	"keyboards": {
+		"ios": {
+			"name": "iPhone keyboard",
+			"version": "iOS 27, English (US) + Emoji",
+			"summary": "Four rows and no comma or period on the letters page. The emoji key and dictation sit below the rows.",
+			"pages": [
+				"letters",
+				"symbols",
+				"symbols-2",
+				"emoji"
+			]
+		},
+		"gboard": {
+			"name": "Gboard",
+			"version": "Android, default height, emoji key on",
+			"summary": "Round ?123 and Enter keys, digits held on the top row, and separate comma, emoji and period keys.",
+			"pages": [
+				"letters",
+				"symbols",
+				"symbols-2",
+				"emoji"
+			]
+		},
+		"samsung": {
+			"name": "Samsung Keyboard",
+			"version": "One UI 8.5, English (US)",
+			"summary": "A shorter number row makes five rows. No emoji key: emoji is in the toolbar. The space bar names the language.",
+			"pages": [
+				"letters",
+				"symbols",
+				"emoji"
+			],
+			"missing": "The second symbol page (2/2). Samsung users say it exists and holds the backslash, but no screenshot of it was found, so it is not drawn."
+		},
+		"swiftkey": {
+			"name": "Microsoft SwiftKey",
+			"version": "Android, Google Play listing",
+			"summary": "Tall, close-set letter keys with a symbol above every letter. Shift, delete and the bottom row have no key shape.",
+			"pages": [
+				"letters",
+				"symbols",
+				"symbols-2",
+				"emoji"
+			]
+		},
+		"sogou": {
+			"name": "Sogou Input (搜狗输入法)",
+			"version": "iPhone, 26-key pinyin page, App Store listing December 2026",
+			"summary": "Capital legends, symbols above every letter, and a two-line candidate strip. 分词 (split pinyin) takes the Shift position.",
+			"pages": [
+				"letters"
+			],
+			"missing": "Both symbol pages (符号 and 123) and the emoji panel. Only screenshots from 2013 and 2018 were found, and the current keyboard looks different, so they are not drawn."
 		}
 	},
 	"tokens": {
