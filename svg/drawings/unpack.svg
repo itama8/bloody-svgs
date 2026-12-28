@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="A box opening into a list">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<g class="pop"><g class="m-lift"><circle class="ink" cx="11" cy="28" r="3" /></g><g class="m-lift"><rect class="ink" x="15" y="25" width="5" height="6" rx="1" /></g></g>
+		<rect class="ink pen" x="4" y="24" width="20" height="18" rx="1.5" />
+		<path class="ink pen m-flap" style="transform-origin:0 100%" d="M 4 24 L 13.6 21.5" />
+		<path class="ink pen m-flap" style="transform-origin:100% 100%" d="M 24 24 L 14.4 21.5" />
+		<path class="ink pen faint" d="M 4 30 H 24" />
+		<path class="yours pen" d="M 30 12 c 2 -1.4 3.2 1.4 5 0 s 3 -1.4 5 0" />
+		<path class="yours later m-write" d="M 30 20 c 2 -1.4 3.2 1.4 5 0 s 2 -1 4 0" />
+		<path class="yours later m-write" d="M 30 28 c 2 -1.4 3.2 1.4 5 0 s 3 -1.4 6 0" />
+		<path class="ink pen faint" d="M 27 7 V 33" />
+</svg>

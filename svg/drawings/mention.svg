@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Someone is mentioned and answers below">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<path class="yours pen" d="M 13 16 m -2.6 0 a 2.6 2.6 0 1 0 5.2 0 a 2.6 2.6 0 1 0 -5.2 0 M 15.6 14 V 17.4 C 15.6 19.6 19 19.6 19 16 C 19 12 16.3 10 13 10 C 9.7 10 7 12.7 7 16 C 7 19.3 9.7 22 13 22 C 14.5 22 15.6 21.6 16.6 21" />
+		<path class="yours pen" d="M 22 16 c 3 -2 5 2 8 0 s 4 -1.6 7 0" />
+		<g class="m-appear"><circle class="ink" cx="40" cy="8" r="5" /><path class="ink-fill" d="M 40 5 L 40.8 7.2 L 43 8 L 40.8 8.8 L 40 11 L 39.2 8.8 L 37 8 L 39.2 7.2 Z" /></g>
+		<path class="ink later m-write" d="M 7 30 H 38" />
+		<path class="ink later m-write" d="M 7 37 H 31" />
+</svg>

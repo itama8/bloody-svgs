@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bloody-svgs</title>
+<style>
+:root { color-scheme: light dark; --ground: light-dark(#f8f8f4, #14171b); }
+:root[data-scheme=light] { color-scheme: light; } :root[data-scheme=dark] { color-scheme: dark; }
+body { margin: 0; background: var(--ground); color: var(--bs-ink, #253443); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 960px; margin: auto; padding: 28px 20px 80px; }
+h1 { margin: 0; font-size: 26px; } h2 { margin: 52px 0 4px; font-size: 19px; } h3 { margin: 0; font-size: 15px; }
+p { margin: 2px 0 0; color: var(--bs-quiet); max-width: 62ch; }
+#top { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: end; justify-content: space-between; }
+#top > div:last-child { display: flex; flex-wrap: wrap; gap: 10px; }
+#controls { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 32px; margin-top: 20px; }
+#controls > section { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+#controls > .wide { grid-column: 1 / -1; }
+.stand { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; min-height: 56px; }
+.stand > div { min-width: 0; } .stand > .fill { flex: 1 1 260px; }
+details { font-size: 13px; color: var(--bs-quiet); } summary { cursor: pointer; width: max-content; }
+details dl { margin: 8px 0; display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; } dt { font-family: ui-monospace, monospace; color: var(--bs-ink); } dd { margin: 0; }
+pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--bs-well); color: var(--bs-ink); font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 16px; margin-top: 18px; text-align: center; }
+#drawings small, #icons small { display: block; color: var(--bs-quiet); font-size: 12px; }
+#icons, #ink { display: flex; flex-wrap: wrap; gap: 18px 24px; margin-top: 16px; text-align: center; } #icons svg { width: 24px; height: 24px; }
+#ink div { width: 128px; text-align: left; font-size: 12px; color: var(--bs-quiet); } #ink i { display: block; height: 34px; border-radius: 9px; margin-bottom: 6px; border: 1px solid var(--bs-rule); } #ink b { color: var(--bs-ink); font-weight: 550; }
+#objects { margin-top: 16px; } #which { margin-bottom: 14px; } #pictures { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; margin-top: 16px; } #pictures img { height: 150px; max-width: 100%; display: block; }
+@media (max-width: 720px) { #controls { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+<div id="top"><div><h1>bloody-svgs</h1><p>Ink says what a thing is. Liquid says what is happening to it.</p></div><div><div id="theme"></div><div id="scheme"></div></div></div>
+<h2>Controls</h2><p>Every one works. Tap, drag, flick, or use the keys.</p><div id="controls"></div>
+<h2>Drawings</h2><p>Your ink is what you wrote or chose. The rest is the app's. Point at one to play it.</p><div id="drawings"></div>
+<h2>Pictures</h2><p>Finished artwork, to use as an image.</p><div id="pictures"></div>
+<h2>Icons</h2><div id="icons"></div>
+<h2>Objects</h2><p>Things to handle, simulated in Blood. Drag to turn or carry, flick, tap a red spot.</p><div id="objects"><div class="stand" id="which"></div><div id="stage"></div></div>
+<h2>Colours and what they mean</h2><div id="ink"></div>
+</main>
+<script type="module" src="./gallery.js"></script>
+</body>
+</html>

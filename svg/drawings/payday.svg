@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Pay coming in and splitting into parts">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<g class="m-receive">
+		<rect class="ink pen" x="7" y="3" width="34" height="18" rx="2" />
+		<circle class="ink pen faint" cx="24" cy="12" r="6" />
+		<path class="yours pen" d="M 21.52 8.28 H 26.48 M 21.52 10.45 H 26.48 M 23.38 8.28 C 25.86 8.28 25.86 12.62 23.38 12.62 H 21.52 L 25.86 16.03" />
+		</g>
+		<path class="yours pen" d="M 6 29 c 1.6 -1.4 2.8 1.4 4.6 0 s 2.4 -1.2 3.6 0" />
+		<path class="yours pen" d="M 6 36 c 1.6 -1.4 2.8 1.4 4.6 0" />
+		<path class="yours pen" d="M 6 43 c 1.6 -1.4 2.8 1.4 4.6 0 s 1.6 -1 2.6 0" />
+		<path class="ink pen faint" d="M 19 29 H 42 M 19 36 H 42 M 19 43 H 42" />
+		<path class="ink pen m-fill" d="M 19 29 H 36" />
+		<path class="ink pen m-fill" d="M 19 36 H 28" />
+		<path class="ink pen m-fill" d="M 19 43 H 40" />
+</svg>

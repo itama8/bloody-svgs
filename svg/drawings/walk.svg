@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Paw prints along a planned route">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<path class="yours pen" d="M 6 41 C 14 34 8 26 18 23 S 32 20 36 8" />
+		<circle class="yours pen" cx="36" cy="8" r="2.6" />
+		<g class="pop">
+		<g class="m-step" transform="translate(10.5 36.5) rotate(40)"><ellipse class="ink-fill" cx="0" cy="1" rx="2.1" ry="1.7" /><circle class="ink-fill" cx="-1.6" cy="-1.8" r=".9" /><circle class="ink-fill" cx="0" cy="-2.5" r=".9" /><circle class="ink-fill" cx="1.6" cy="-1.8" r=".9" /></g>
+		<g class="m-step" transform="translate(16 28) rotate(10)"><ellipse class="ink-fill" cx="0" cy="1" rx="2.1" ry="1.7" /><circle class="ink-fill" cx="-1.6" cy="-1.8" r=".9" /><circle class="ink-fill" cx="0" cy="-2.5" r=".9" /><circle class="ink-fill" cx="1.6" cy="-1.8" r=".9" /></g>
+		<g class="m-step" transform="translate(25 17.5) rotate(60)"><ellipse class="ink-fill" cx="0" cy="1" rx="2.1" ry="1.7" /><circle class="ink-fill" cx="-1.6" cy="-1.8" r=".9" /><circle class="ink-fill" cx="0" cy="-2.5" r=".9" /><circle class="ink-fill" cx="1.6" cy="-1.8" r=".9" /></g>
+		<g class="m-step" transform="translate(35 17) rotate(25)"><ellipse class="ink-fill" cx="0" cy="1" rx="2.1" ry="1.7" /><circle class="ink-fill" cx="-1.6" cy="-1.8" r=".9" /><circle class="ink-fill" cx="0" cy="-2.5" r=".9" /><circle class="ink-fill" cx="1.6" cy="-1.8" r=".9" /></g>
+		</g>
+		<path class="ink later m-write" d="M 40 4 l 1.6 1.7 l 3.4 -4" />
+</svg>

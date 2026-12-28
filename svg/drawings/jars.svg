@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Named jars with something in each">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<path class="ink pen faint" d="M 3 43 H 45" />
+		<g class="pop">
+		<rect class="yours-tint" x="7.5" y="31" width="7" height="9.5" rx="1" />
+		<rect class="yours-tint m-rise" x="20.5" y="36" width="7" height="4.5" rx="1" />
+		<rect class="yours-tint" x="33.5" y="26" width="7" height="14.5" rx="1" />
+		</g>
+		<rect class="ink pen" x="6" y="20" width="10" height="22" rx="2.5" />
+		<rect class="ink pen" x="19" y="20" width="10" height="22" rx="2.5" />
+		<rect class="ink pen" x="32" y="20" width="10" height="22" rx="2.5" />
+		<path class="ink pen" d="M 7.5 17 H 14.5 M 20.5 17 H 27.5 M 33.5 17 H 40.5" />
+		<g class="m-drop"><circle class="yours" cx="24" cy="6" r="5.6" /><path class="yours" d="M 21.8 2.7 H 26.2 M 21.8 4.62 H 26.2 M 23.45 2.7 C 25.65 2.7 25.65 6.55 23.45 6.55 H 21.8 L 25.65 9.57" /></g>
+</svg>

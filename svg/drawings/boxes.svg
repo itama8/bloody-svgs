@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Two boxes and one landing on top">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<rect class="ink pen" x="5" y="25" width="18" height="16" rx="1.5" />
+		<rect class="ink pen" x="25" y="25" width="18" height="16" rx="1.5" />
+		<path class="ink pen faint" d="M 14 25 V 30 M 34 25 V 30" />
+		<g class="m-land">
+		<rect class="ink pen" x="14" y="8" width="20" height="16" rx="1.5" />
+		<path class="ink pen faint" d="M 24 8 V 13" />
+		<path class="yours pen" d="M 18 18 h 7" />
+		</g>
+</svg>

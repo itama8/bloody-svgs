@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="A box being scanned and counted">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<rect class="ink pen" x="5" y="12" width="26" height="28" rx="1.5" />
+		<path class="ink pen" d="M 5 18 H 31 M 18 12 V 18" />
+		<g class="pop"><path class="ink-fill" d="M 10 24 h 1.4 v 10 h -1.4 Z M 12.6 24 h .8 v 10 h -.8 Z M 14.6 24 h 2 v 10 h -2 Z M 17.8 24 h .8 v 10 h -.8 Z M 19.8 24 h 1.4 v 10 h -1.4 Z M 22.4 24 h .8 v 10 h -.8 Z M 24.4 24 h 1.6 v 10 h -1.6 Z" /></g>
+		<g class="m-sweep"><path class="yours" d="M 7 23 H 29" /></g>
+		<path class="yours pen" d="M 37 14 V 21 M 40 14 V 21 M 43 14 V 21" />
+		<path class="yours later m-write" d="M 37 27 V 34" />
+</svg>

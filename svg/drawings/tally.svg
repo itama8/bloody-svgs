@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Lines jotted down and added up">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<rect class="ink pen" x="8" y="4" width="32" height="40" rx="2" />
+		<path class="yours pen" d="M 12 11 c 2 -1.6 3.5 1.6 6 0 s 3 -1.6 5 0" />
+		<path class="yours pen" d="M 31 11 H 36" />
+		<path class="yours pen" d="M 12 18 c 2 -1.6 3.5 1.6 6 0 s 2 -1.2 3 0" />
+		<path class="yours pen" d="M 29 18 H 36" />
+		<path class="yours later m-write" d="M 12 25 c 2 -1.6 3.5 1.6 6 0 s 3 -1.6 6 0" />
+		<path class="yours later m-write" d="M 32 25 H 36" />
+		<path class="ink pen" d="M 12 30 H 36" />
+		<path class="ink pen" d="M 13.52 33.28 H 18.48 M 13.52 35.45 H 18.48 M 15.38 33.28 C 17.86 33.28 17.86 37.62 15.38 37.62 H 13.52 L 17.86 41.03" />
+		<path class="ink pen m-grow" d="M 36 37 H 22" />
+</svg>

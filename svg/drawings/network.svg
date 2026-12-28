@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="A request passing out to three others">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<path class="ink pen m-flow" d="M20.6 27.4 L12.3 35.7" />
+		<path class="ink pen m-flow" d="M27.4 27.4 L35.7 35.7" />
+		<path class="ink pen m-flow" d="M27.4 20.6 L35.7 12.3" />
+		<circle class="ink pen m-beat" cx="24" cy="24" r="4.8" />
+		<circle class="ink pen m-beat" cx="10" cy="38" r="3.2" />
+		<circle class="ink pen m-beat" cx="38" cy="38" r="3.2" />
+		<circle class="ink pen m-beat" cx="38" cy="10" r="3.2" />
+		<g class="pop"><circle class="yours-fill m-send" cx="11" cy="11" r="2.6" /></g>
+</svg>

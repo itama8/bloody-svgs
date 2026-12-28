@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bs-art bs-file" width="248" height="248" viewBox="-7 -7 62 62" role="img" aria-label="Several notes being written at once">
+	<style>
+.bs-file{--bs-ink:#253443;--bs-yours:#995c44;--bs-paper:#ffffff}
+@media (prefers-color-scheme:dark){.bs-file{--bs-ink:#e8ebee;--bs-yours:#cd8f6d;--bs-paper:#1b2026}}
+.bs-art{display:block;overflow:visible}
+.bs-art *{transform-box:fill-box;transform-origin:center}
+.bs-art [transform]{transform-box:view-box;transform-origin:0 0}
+.bs-art .ink{fill:none;stroke:var(--bs-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.bs-art .yours{fill:none;stroke:var(--bs-yours);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bs-art .ink-fill{fill:var(--bs-ink);opacity:.66}
+.bs-art .yours-fill{fill:var(--bs-yours)}
+.bs-art .yours-tint{fill:var(--bs-yours);opacity:.35}
+.bs-art .faint{opacity:.45}
+.bs-art .solid{fill:var(--bs-paper);opacity:1}
+	</style>
+		<path class="yours pen" d="M 4 10 c 2 -1.6 3.5 1.6 6 0 s 3 -1.6 5 0" />
+		<path class="yours pen" d="M 4 24 c 2 -1.6 3.5 1.6 6 0" />
+		<path class="yours pen" d="M 4 38 c 2 -1.6 3.5 1.6 6 0 s 2 -1.2 3 0" />
+		
+		
+		
+		<g class="pop">
+		<g class="m-caret"><path class="ink" d="M 17 6 V 14" /></g>
+		<g class="m-caret"><path class="ink" d="M 12 20 V 28" /></g>
+		<g class="m-caret"><path class="ink" d="M 15 34 V 42" /></g>
+		</g>
+</svg>

@@ -1,0 +1,780 @@
+{
+	"about": "Everything in bloody-svgs, made by `npm run build` from the code. Read AGENTS.md first.",
+	"controls": {
+		"Knob": {
+			"mount": "mountKnob",
+			"from": "bloody-svgs",
+			"source": "src/components/knob.js",
+			"parts": [
+				"dial",
+				"hand",
+				"Dots",
+				"layers",
+				"ROOM",
+				"Spring",
+				"dropPath"
+			],
+			"use": "A setting with a few named steps, or one you like to turn and flick.",
+			"avoid": "Anything set often on a phone, where a Slider is easier to hit.",
+			"liquid": "The ring itself. Its dots stream after your turn.",
+			"options": {
+				"label": "What is being set.",
+				"value": "Where it starts, from 0 to max.",
+				"max": "100, if left out. At 20 or fewer it pulls into notches.",
+				"words": "(value) => string, shown in the middle. Keep it to about seven letters.",
+				"onChange": "(value) => void, while it turns."
+			},
+			"handle": {
+				"set": "(value) turns there without calling onChange.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountKnob(host, { label: \"Give\", max: 4, value: 1, words: (v) => [\"Rigid\", \"Tight\", \"Firm\", \"Soft\", \"Loose\"][v], onChange: setGive })"
+		},
+		"Mark": {
+			"mount": "mountMark",
+			"from": "bloody-svgs",
+			"source": "src/components/mark.js",
+			"parts": [
+				"hand",
+				"Dots",
+				"layers",
+				"Spring"
+			],
+			"use": "The state of something with no measure and no list to show. One large mark, on its own.",
+			"avoid": "When the work itself can be shown. Use Steps or a WorkButton. Never two at once on a page.",
+			"liquid": "A body with no weight. Working tumbles and sheds drops, needs you stands up in gold and knocks, stopped is frozen grey, done is round and calm.",
+			"options": {
+				"state": "One of working, ask, stopped, done.",
+				"label": "What it is the state of, for a screen reader."
+			},
+			"handle": {
+				"set": "(state) changes it. The same dots take the new shape.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const mark = mountMark(host, { label: \"Survey import\", state: \"working\" });\nmark.set(\"done\")"
+		},
+		"Menu": {
+			"mount": "mountMenu",
+			"from": "bloody-svgs",
+			"source": "src/components/menu.js",
+			"parts": [
+				"hand",
+				"Dots",
+				"Volume",
+				"Spring",
+				"Swell",
+				"part",
+				"twice",
+				"wordsIn"
+			],
+			"use": "A button that opens into a list of actions. Click it, or press, slide and let go in one move.",
+			"avoid": "Moving between places. That is a Nav. More than nine rows need a search instead.",
+			"liquid": "A tongue from the left wall, under the row you point at.",
+			"options": {
+				"label": "The word on the button.",
+				"icon": "The icon beside it. A plus, if left out.",
+				"items": "[{ id, label, icon?, key? }]. `key` is a letter that picks the row while the menu is open.",
+				"onPick": "(id) => void"
+			},
+			"handle": {
+				"open": "() opens it.",
+				"close": "() closes it.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountMenu(host, { label: \"Add\", items: [{ id: \"note\", label: \"Note\", icon: \"note\", key: \"N\" }], onPick: add })"
+		},
+		"Nav": {
+			"mount": "mountNav",
+			"from": "bloody-svgs",
+			"source": "src/components/nav.js",
+			"parts": [
+				"hand",
+				"Dots",
+				"Volume",
+				"Swell",
+				"part",
+				"twice",
+				"wordsIn"
+			],
+			"use": "Moving between a few places that are always there, or choosing one of a few words.",
+			"avoid": "More than six places, or actions. Actions belong in a Menu.",
+			"liquid": "Lies where you are. To go elsewhere it sinks, runs along the floor and rises again.",
+			"options": {
+				"items": "[{ id, label, icon?, badge? }]. A badge says this place needs you. Without icons it is a row of words.",
+				"value": "The id chosen at the start. The first, if left out.",
+				"label": "What the group is called, for a screen reader.",
+				"onChange": "(id) => void, when a person chooses another."
+			},
+			"handle": {
+				"set": "(id) moves there without calling onChange.",
+				"badge": "(id, on) shows or clears needs you.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountNav(host, { label: \"Places\", items: [{ id: \"canvas\", label: \"Canvas\", icon: \"canvas\" }, { id: \"tasks\", label: \"Tasks\", icon: \"tasks\", badge: true }], onChange: open })"
+		},
+		"Path": {
+			"mount": "mountPath",
+			"from": "bloody-svgs",
+			"source": "src/components/path.js",
+			"parts": [
+				"follow"
+			],
+			"use": "A value that runs along something with a shape: a route, a timeline, a curve in a chart.",
+			"avoid": "A plain amount. That is a Slider.",
+			"liquid": "None. The part you have passed is written in your ink.",
+			"options": {
+				"d": "The path, as SVG path data.",
+				"box": "[wide, high] of the drawing the path is in.",
+				"label": "What is being set.",
+				"value": "Where it starts, from 0 to max.",
+				"max": "100, if left out.",
+				"stops": "Where each step lies along the path, from 0 to 1, when they are not evenly spread.",
+				"rider": "SVG drawn around 0,0. A ringed dot, if left out. Only artwork you trust.",
+				"under": "SVG drawn beneath the path. Only artwork you trust.",
+				"words": "(value) => string",
+				"onChange": "(value) => void"
+			},
+			"handle": {
+				"set": "(value) moves there without calling onChange.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountPath(host, { label: \"Day\", d: \"M20 90C80 10 180 130 300 40\", box: [320, 120], max: 6, words: (v) => days[v] })"
+		},
+		"Slider": {
+			"mount": "mountSlider",
+			"from": "bloody-svgs",
+			"source": "src/components/slider.js",
+			"parts": [
+				"dial",
+				"hand",
+				"Dots",
+				"Volume",
+				"Spring",
+				"front",
+				"part",
+				"twice",
+				"wordsIn"
+			],
+			"use": "An amount you set by eye, where near enough is fine.",
+			"avoid": "An exact number, which is typed. Few steps, which are a Knob.",
+			"liquid": "How much. Its edge follows your finger exactly.",
+			"options": {
+				"label": "What is being set.",
+				"value": "Where it starts, from 0 to max.",
+				"max": "100, if left out. The least is always 0, in whole steps.",
+				"words": "(value) => string. Say what a value means, such as Brisk, when a number says less.",
+				"onChange": "(value) => void, while it moves."
+			},
+			"handle": {
+				"set": "(value) moves there without calling onChange.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountSlider(host, { label: \"Detail\", value: 40, words: (v) => (v < 50 ? \"Rough\" : \"Fine\"), onChange: setDetail })"
+		},
+		"SpotMenu": {
+			"mount": "mountSpotMenu",
+			"from": "bloody-svgs",
+			"source": "src/components/spot-menu.js",
+			"parts": [
+				"hand",
+				"Dots",
+				"Volume",
+				"Spring",
+				"lobes"
+			],
+			"use": "A surface you press anywhere to act at that spot. Press, push toward a choice, let go.",
+			"avoid": "Actions that have no place. Use a Menu. It needs about 240 pixels each way.",
+			"liquid": "A drop at the spot, which reaches for the choice you push toward.",
+			"options": {
+				"label": "What the surface is, for a screen reader.",
+				"items": "[{ id, label, icon }], three to six.",
+				"onPick": "(id, { x, y }) => void. The spot is in pixels from the surface's corner."
+			},
+			"handle": {
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountSpotMenu(host, { label: \"Canvas\", items: [{ id: \"ask\", label: \"Ask\", icon: \"chat\" }, { id: \"note\", label: \"Note\", icon: \"note\" }, { id: \"link\", label: \"Link\", icon: \"link\" }], onPick: (what, where) => add(what, where) })"
+		},
+		"Steps": {
+			"mount": "mountSteps",
+			"from": "bloody-svgs",
+			"source": "src/components/steps.js",
+			"parts": [
+				"Dots",
+				"Volume",
+				"Spring",
+				"Drop",
+				"lobes"
+			],
+			"use": "Showing the work itself: the things being gone through, which one it is on, and which one needs you.",
+			"avoid": "More than about nine. Show those around the current one.",
+			"liquid": "A bead beside the one being worked on. It drops to the next.",
+			"options": {
+				"steps": "[{ id, label }]",
+				"label": "What the list is of, for a screen reader."
+			},
+			"handle": {
+				"set": "(id, state, note?). The state is \"wait\", \"now\", \"stopped\", \"done\" or \"ask\", and the note is a few words such as 310 rows.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const steps = mountSteps(host, { label: \"Files\", steps: [{ id: \"survey\", label: \"Survey\" }, { id: \"notes\", label: \"Meeting notes\" }] });\nsteps.set(\"survey\", \"now\", \"Reading\");\nsteps.set(\"notes\", \"ask\", \"Which date?\")"
+		},
+		"Switch": {
+			"mount": "mountSwitch",
+			"from": "bloody-svgs",
+			"source": "src/components/switch.js",
+			"parts": [
+				"hand",
+				"Dots",
+				"Volume",
+				"Spring",
+				"Tank"
+			],
+			"use": "One thing that is on or off, and takes effect at once.",
+			"avoid": "A choice between two named things. That is a Nav of words.",
+			"liquid": "On. It shoots up when you turn it on, and drains when you turn it off.",
+			"options": {
+				"label": "What is on or off.",
+				"value": "true or false.",
+				"onChange": "(on) => void"
+			},
+			"handle": {
+				"set": "(on) turns it without calling onChange.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountSwitch(host, { label: \"Snap things into line\", value: true, onChange: setSnap })"
+		},
+		"Tile": {
+			"mount": "mountTile",
+			"from": "bloody-svgs",
+			"source": "src/components/tile.js",
+			"parts": [],
+			"use": "A drawing a person can press: the way into a feature, a template, a kind of thing.",
+			"avoid": "Small controls. Under 54 pixels use an icon.",
+			"liquid": "None. A tile is ink. It says what a thing is, and nothing is happening to it yet.",
+			"options": {
+				"drawing": "The name of a drawing.",
+				"label": "What it opens. Shown under it unless `quiet`.",
+				"size": "108, if left out.",
+				"coming": "true for something not ready yet. Its frame is dashed.",
+				"quiet": "true to leave the words to the screen reader.",
+				"onPress": "() => void"
+			},
+			"handle": {
+				"play": "() plays it once.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountTile(host, { drawing: \"scan\", label: \"Inventory\", onPress: open })"
+		},
+		"Touchprints": {
+			"mount": "mountTouchprints",
+			"from": "bloody-svgs",
+			"source": "src/components/touchprints.js",
+			"parts": [],
+			"use": "Showing where fingers land, in a demo or a recording.",
+			"avoid": "Everyday use. An app should answer a touch in the thing touched.",
+			"liquid": "None. It is the person's ink.",
+			"options": {
+				"size": "60 pixels, if left out.",
+				"linger": "Milliseconds it stays after letting go. 320.",
+				"mouse": "false to leave out mouse presses.",
+				"echo": "false for no ripple.",
+				"ink": "A colour. The person's, if left out."
+			},
+			"handle": {
+				"touch": "(x, y) shows one by script.",
+				"setEnabled": "(on)",
+				"clear": "()",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountTouchprints(document.body, { size: 60 })"
+		},
+		"Vessel": {
+			"mount": "mountVessel",
+			"from": "bloody-svgs",
+			"source": "src/components/vessel.js",
+			"parts": [
+				"Dots",
+				"Volume",
+				"Tank"
+			],
+			"use": "An amount against a limit, that a person reads and does not set: a budget, a quota, storage.",
+			"avoid": "An amount a person sets. That is a Slider. Exact comparison, which needs a chart.",
+			"liquid": "How much is in it. It pours in or drains when the amount changes.",
+			"options": {
+				"label": "What it holds.",
+				"value": "How much, from 0 to max.",
+				"max": "The limit. 1, if left out.",
+				"words": "(value) => string, said under it, such as \"14 of 20 GB\".",
+				"shape": "\"jar\", \"tank\" or \"glass\".",
+				"ask": "true when the level needs a person. It turns gold."
+			},
+			"handle": {
+				"set": "(value, ask?)",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountVessel(host, { label: \"Travel\", value: 14, max: 20, words: (v) => `₹${v}k of ₹20k`, shape: \"jar\" })"
+		},
+		"WorkButton": {
+			"mount": "mountWorkButton",
+			"from": "bloody-svgs",
+			"source": "src/components/work-button.js",
+			"parts": [
+				"Dots",
+				"Volume",
+				"Tank",
+				"part",
+				"twice",
+				"wordsIn"
+			],
+			"use": "Starting work that takes a while, when you know how far along it is. The button is its own progress.",
+			"avoid": "Work with no measure. Use a Mark. Work done in under half a second needs nothing.",
+			"liquid": "How much is done. It churns while working, freezes grey when stopped, drains when cancelled and is calm when done.",
+			"options": {
+				"words": "{ ready, working, stopped, done }. Say what a press does: Reading. Press to stop.",
+				"cancel": "The word on the small button that drains it. Cancel, if left out.",
+				"onChange": "(state) => void. A person started (\"working\"), stopped (\"stopped\") or cancelled (\"ready\") it.",
+				"onOpen": "() => void, for a press when it is done. Without it, a press starts again."
+			},
+			"handle": {
+				"set": "({ state?, progress?, words? }). Progress runs from 0 to 1, and 1 makes it done.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const work = mountWorkButton(host, { words: { ready: \"Read the files\", working: \"Reading. Press to stop\", stopped: \"Stopped. Press to carry on\", done: \"Read\" }, onChange: run });\nwork.set({ progress: 0.4 })"
+		},
+		"Stage": {
+			"mount": "mountStage",
+			"from": "bloody-svgs/stage",
+			"source": "src/stage/index.js",
+			"parts": [],
+			"use": "An object to pick up, turn, throw or pour: a part of a machine, a sample, something to understand by handling it.",
+			"avoid": "Controls. An object is what the page is about, not how you work the page.",
+			"liquid": "Real fluid, simulated in Blood. Things float, hang or sink in it by weight.",
+			"options": {
+				"scene": "An object or a scene, as data. blood/README.md has the format, and src/stage/objects has examples.",
+				"label": "What it is, for a screen reader.",
+				"onChoose": "({ label }) => void, when something is chosen.",
+				"wasm": "Where feel.wasm is, if your bundler moved it."
+			},
+			"handle": {
+				"destroy": "() takes it away."
+			},
+			"example": "import { mountStage } from \"bloody-svgs/stage\";\nawait mountStage(host, { label: \"Buoys in a tank\", scene: pool })"
+		}
+	},
+	"parts": {
+		"dial": {
+			"kind": "function",
+			"source": "src/parts/dial.js",
+			"does": "Makes an element a slider to a screen reader and to the keys. `read()` gives the value and `set(value)` changes it. The function it returns says a value aloud."
+		},
+		"feel": {
+			"kind": "value",
+			"source": "src/parts/feel.js",
+			"does": "How everything responds. One set of numbers for the whole page, so no control has a feel of its own."
+		},
+		"FEEL": {
+			"kind": "value",
+			"source": "src/parts/feel.js",
+			"does": "The feel at the start. `setFeel()` goes back to it."
+		},
+		"setFeel": {
+			"kind": "function",
+			"source": "src/parts/feel.js",
+			"does": "Tunes the feel. `pace` is how fast (0 to 100), `chaos` how wild inside (0 to 100), `give` how firm outside (0 rigid to 4 loose). @param {{ pace?: number, chaos?: number, give?: number }} [next]"
+		},
+		"calm": {
+			"kind": "value",
+			"source": "src/parts/feel.js",
+			"does": "True for a person who asked for less movement. Everything then goes straight to where it is going."
+		},
+		"clamp": {
+			"kind": "value",
+			"source": "src/parts/feel.js",
+			"does": "Keeps a value between two others."
+		},
+		"f": {
+			"kind": "value",
+			"source": "src/parts/feel.js",
+			"does": "A number as SVG and CSS want it."
+		},
+		"follow": {
+			"kind": "function",
+			"source": "src/parts/follow.js",
+			"does": "@param {Object} options @param {SVGPathElement} options.track       the geometry the rider follows @param {SVGGraphicsElement} options.rider   artwork moved with a transform; draw it around 0,0 @param {HTMLInputElement} options.input     the semantic control @param {SVGPathElement} [options.progress]  drawn in behind the rider; given the track's d and pathLength=\"1\" @param {Element[]} [options.hit]            extra drag targets, such as a wide invisible copy of the track @param {number[]} [options.stops]           fraction of the length for each step value 0..n-1 @param {boolean} [options.orient]           turn the rider to face along the path @param {boolean} [options.closed]           a loop: dragging stops at the seam instead of jumping across it @param {(value: number) => string} [options.valueText]  read out by screen readers @param {(frame: { fraction: number, value: number, point: DOMPoint, angle: number, dragging: boolean }) => void} [options.onFrame]"
+		},
+		"hand": {
+			"kind": "function",
+			"source": "src/parts/hand.js",
+			"does": "The hand: from, how far, how fast. A pause before letting go forgets the speed."
+		},
+		"esc": {
+			"kind": "value",
+			"source": "src/parts/host.js",
+			"does": "Text made safe to put in markup. Every label goes through this, since labels are often what somebody typed."
+		},
+		"style": {
+			"kind": "function",
+			"source": "src/parts/host.js",
+			"does": "Gives a page, or a shadow root, one copy of a component's CSS."
+		},
+		"scope": {
+			"kind": "function",
+			"source": "src/parts/host.js",
+			"does": "Everything a component starts, so that ending it leaves nothing behind. `scope.el` is the component's own element, put into `host`."
+		},
+		"GAP": {
+			"kind": "value",
+			"source": "src/parts/liquid.js",
+			"does": "Space between dots. DOT is how big one is, and ROOM the area each has. Big enough to jostle: that slight clunkiness is the character, so do not refine it away."
+		},
+		"repaint": {
+			"kind": "function",
+			"source": "src/parts/liquid.js",
+			"does": "Reads the colours again and redraws. Call it after changing theme by hand. The system's own change is noticed."
+		},
+		"layers": {
+			"kind": "function",
+			"source": "src/parts/liquid.js",
+			"does": "Three layers of shade, deep at the bottom and pale on top, with waves where they meet. `share` is how far up a dot lies."
+		},
+		"Volume": {
+			"kind": "class",
+			"source": "src/parts/liquid.js",
+			"does": "Where each dot belongs in a volume, given as a row of heights. Dot `i` always owns the same share of the volume, so when the volume moves its dots travel with it, and the shares are spread so that any number of dots covers the volume evenly."
+		},
+		"Dots": {
+			"kind": "class",
+			"source": "src/parts/liquid.js",
+			"does": "A liquid made of dots."
+		},
+		"Spring": {
+			"kind": "class",
+			"source": "src/parts/motion.js",
+			"does": "A value that has a speed, so it can be caught and sent elsewhere without a jump."
+		},
+		"wake": {
+			"kind": "function",
+			"source": "src/parts/motion.js",
+			"does": "Puts `part(dt)` on the page's one clock until it answers false. In a control use `scope.clock`, which also takes it off."
+		},
+		"sleep": {
+			"kind": "function",
+			"source": "src/parts/motion.js",
+			"does": "Takes a part off the clock."
+		},
+		"lobes": {
+			"kind": "function",
+			"source": "src/parts/shapes.js",
+			"does": "The two round ends and the neck of a drop lying along a line, as a volume. Gives half its width at `x`."
+		},
+		"dropPath": {
+			"kind": "function",
+			"source": "src/parts/shapes.js",
+			"does": "A drop lying along a line: round ends of radius `a` and `b`, thin in the middle when pulled long."
+		},
+		"Drop": {
+			"kind": "class",
+			"source": "src/parts/shapes.js",
+			"does": "The drop that marks a place. The end in front runs ahead and the other follows."
+		},
+		"through": {
+			"kind": "function",
+			"source": "src/parts/shapes.js",
+			"does": "A smooth line through points, given as `[x, y]`."
+		},
+		"Swell": {
+			"kind": "class",
+			"source": "src/parts/shapes.js",
+			"does": "Liquid lying along a floor, which swells up under one place. To move it sinks, runs along the floor and rises again."
+		},
+		"Tank": {
+			"kind": "class",
+			"source": "src/parts/shapes.js",
+			"does": "Liquid in a tank, as a row of heights from 0 to 1. It jets up from under a point, or drains away through one."
+		},
+		"front": {
+			"kind": "function",
+			"source": "src/parts/shapes.js",
+			"does": "The edge of a liquid, at `u` from 0 to 1 along it. It leans as it moves, and rings in exact waves that die where it lands."
+		},
+		"twice": {
+			"kind": "value",
+			"source": "src/parts/words.js",
+			"does": "The two layers of text a liquid needs. Put the dots before them. The real, readable text stays in the control itself."
+		},
+		"part": {
+			"kind": "function",
+			"source": "src/parts/words.js",
+			"does": "Shows dark text where it is dry and light text where it is wet. `path` is the liquid's outline."
+		},
+		"wordsIn": {
+			"kind": "function",
+			"source": "src/parts/words.js",
+			"does": "Where the letters are in a layer of text, for `Dots.words`."
+		}
+	},
+	"drawings": {
+		"helper": {
+			"shows": "A helper that reads your note and does it",
+			"use": "An agent. Also an empty state where one could help.",
+			"plays": "eyes read along, then it ticks",
+			"file": "svg/drawings/helper.svg"
+		},
+		"payday": {
+			"shows": "Pay coming in and splitting into parts",
+			"use": "Budgets, shares, anything divided up.",
+			"plays": "the note lands and the bars fill",
+			"file": "svg/drawings/payday.svg"
+		},
+		"coins": {
+			"shows": "A share of a ring, and a stack of coins",
+			"use": "Spending against a whole.",
+			"plays": "the share is redrawn and a coin lands",
+			"file": "svg/drawings/coins.svg"
+		},
+		"scan": {
+			"shows": "A box being scanned and counted",
+			"use": "Stock, imports, reading a code.",
+			"plays": "a beam passes and a mark is added",
+			"file": "svg/drawings/scan.svg"
+		},
+		"walk": {
+			"shows": "Paw prints along a planned route",
+			"use": "A route, a journey, steps done in order.",
+			"plays": "prints step along the line",
+			"file": "svg/drawings/walk.svg"
+		},
+		"tally": {
+			"shows": "Lines jotted down and added up",
+			"use": "Lists that total. Estimates, expenses.",
+			"plays": "two lines are written and the total grows",
+			"file": "svg/drawings/tally.svg"
+		},
+		"jars": {
+			"shows": "Named jars with something in each",
+			"use": "Amounts kept apart, each with a level.",
+			"plays": "a coin drops and one jar rises",
+			"file": "svg/drawings/jars.svg"
+		},
+		"network": {
+			"shows": "A request passing out to three others",
+			"use": "One thing asking several. Links, agents, services.",
+			"plays": "a dot arrives and the edges flow",
+			"file": "svg/drawings/network.svg"
+		},
+		"many": {
+			"shows": "Several notes being written at once",
+			"use": "Work going on side by side.",
+			"plays": "three lines are typed at their own pace",
+			"file": "svg/drawings/many.svg"
+		},
+		"mention": {
+			"shows": "Someone is mentioned and answers below",
+			"use": "Asking an agent or a person by name.",
+			"plays": "the answer is written under the question",
+			"file": "svg/drawings/mention.svg"
+		},
+		"boxes": {
+			"shows": "Two boxes and one landing on top",
+			"use": "Packages, deliveries, adding to a pile.",
+			"plays": "the top box lands",
+			"file": "svg/drawings/boxes.svg"
+		},
+		"unpack": {
+			"shows": "A box opening into a list",
+			"use": "Import, extract, take apart.",
+			"plays": "the flaps open and the contents become lines",
+			"file": "svg/drawings/unpack.svg"
+		},
+		"fridge": {
+			"shows": "A fridge with one thing to use first",
+			"use": "What is kept, and what will not keep.",
+			"plays": "the door opens on one marked thing",
+			"file": "svg/drawings/fridge.svg"
+		}
+	},
+	"moves": {
+		"m-write": "Is written in, stays, and goes. For a `later` line.",
+		"m-type": "Is written in slowly, as typing is. For a `later` line, with a caret.",
+		"m-caret": "Runs ahead of a typed line, by `--go-x`.",
+		"m-rewrite": "A line already there is rubbed out and written again.",
+		"m-grow": "A line that is part drawn, from `--from`, reaches its full length.",
+		"m-flow": "Something passes along a line.",
+		"m-fill": "A bar fills from the left.",
+		"m-rise": "A level rises from the bottom.",
+		"m-drop": "Falls in from above and is gone inside.",
+		"m-land": "Lands on what is below, with one small bounce.",
+		"m-receive": "Lifts, then is pressed flat as it is taken in.",
+		"m-send": "Travels by `--go-x` and `--go-y`, and is taken in.",
+		"m-appear": "Comes in beside something, and goes.",
+		"m-lift": "Is lifted out and put to one side.",
+		"m-flap": "Swings open by `--turn` about its own hinge.",
+		"m-open": "A door opens on its left edge.",
+		"m-look": "Eyes read a line below, left to right.",
+		"m-sweep": "A beam passes down and back.",
+		"m-step": "Waits faint, and shows when its turn comes.",
+		"m-beat": "Swells once, to say this is the one.",
+		"m-stack": "Lands on a pile, stays, and goes."
+	},
+	"icons": [
+		"canvas",
+		"files",
+		"chat",
+		"tasks",
+		"people",
+		"note",
+		"table",
+		"picture",
+		"link",
+		"draw",
+		"plus",
+		"map",
+		"menu",
+		"send"
+	],
+	"pictures": {
+		"enter-key": "svg/pictures/enter-key.svg",
+		"phone-keyboard": "svg/pictures/phone-keyboard.svg",
+		"touchprint": "svg/pictures/touchprint.svg"
+	},
+	"objects": {
+		"drop": {
+			"file": "src/stage/objects/drop.json",
+			"holds": [
+				"Stone",
+				"A drop"
+			]
+		},
+		"network": {
+			"file": "src/stage/objects/network.json",
+			"holds": [
+				"Precast concrete manhole",
+				"Spigot-and-socket pipe",
+				"45 degree Y junction"
+			]
+		},
+		"pool": {
+			"file": "src/stage/objects/pool.json",
+			"holds": [
+				"Buoy",
+				"Barrel",
+				"M36 nut",
+				"Tank T-1"
+			]
+		},
+		"solids": {
+			"file": "src/stage/objects/solids.json",
+			"holds": [
+				"Moon",
+				"Pump P-101",
+				"Gate valve V-7"
+			]
+		},
+		"valve": {
+			"file": "src/stage/objects/valve.json",
+			"holds": [
+				"Rising-stem gate valve"
+			]
+		},
+		"wetwell": {
+			"file": "src/stage/objects/wetwell.json",
+			"holds": [
+				"Submersible pump",
+				"Float switch",
+				"Discharge pedestal bend",
+				"Level transmitter",
+				"Wet well"
+			]
+		}
+	},
+	"tokens": {
+		"--bs-ink": {
+			"value": "light-dark(#253443, #e8ebee)",
+			"means": "The app. Structure, outlines, words."
+		},
+		"--bs-quiet": {
+			"value": "light-dark(#5d6b78, #98a3ad)",
+			"means": "The app, speaking low. Hints, units, what is not chosen."
+		},
+		"--bs-paper": {
+			"value": "light-dark(#ffffff, #1b2026)",
+			"means": "What a raised control is made of."
+		},
+		"--bs-rule": {
+			"value": "light-dark(#dde2e4, #323a42)",
+			"means": "The edge of paper."
+		},
+		"--bs-well": {
+			"value": "color-mix(in srgb, var(--bs-ink) 9%, transparent)",
+			"means": "An empty hollow that liquid can fill."
+		},
+		"--bs-yours": {
+			"value": "light-dark(#995c44, #cd8f6d)",
+			"means": "The person. What they chose, wrote or put in, as a drawn line."
+		},
+		"--bs-yours-deep": {
+			"value": "#8b4f39",
+			"means": "The person's liquid: the bottom layer, and behind words."
+		},
+		"--bs-yours-mid": {
+			"value": "#9c5e45",
+			"means": "The person's liquid: the middle layer."
+		},
+		"--bs-yours-light": {
+			"value": "#c58d69",
+			"means": "The person's liquid: the top layer, and dots that move fast."
+		},
+		"--bs-yours-edge": {
+			"value": "#7f4531",
+			"means": "The thin edge that keeps words readable on their liquid."
+		},
+		"--bs-on": {
+			"value": "#fff4eb",
+			"means": "Words and marks lying in liquid."
+		},
+		"--bs-ask": {
+			"value": "light-dark(#875c00, #dca93f)",
+			"means": "Needs you. The only colour allowed to stand out, as a line or a word."
+		},
+		"--bs-ask-deep": {
+			"value": "#c08a20",
+			"means": "Needs you, as liquid: the bottom layer."
+		},
+		"--bs-ask-mid": {
+			"value": "#d3a03a",
+			"means": "Needs you, as liquid: the middle layer."
+		},
+		"--bs-ask-light": {
+			"value": "#edc878",
+			"means": "Needs you, as liquid: the top layer."
+		},
+		"--bs-on-ask": {
+			"value": "#2a1c05",
+			"means": "Marks lying in liquid that needs you."
+		},
+		"--bs-still-deep": {
+			"value": "#6d645d",
+			"means": "Stopped, as liquid: the bottom layer. Drained of colour and not moving."
+		},
+		"--bs-still-mid": {
+			"value": "#80766e",
+			"means": "Stopped, as liquid: the middle layer."
+		},
+		"--bs-still-light": {
+			"value": "#9a9088",
+			"means": "Stopped, as liquid: the top layer."
+		},
+		"--bs-still-edge": {
+			"value": "#57504a",
+			"means": "The thin edge that keeps words readable on stopped liquid."
+		},
+		"--bs-font": {
+			"value": "system-ui, sans-serif",
+			"means": "Words."
+		}
+	},
+	"themes": [
+		"notepad"
+	]
+}
