@@ -13,6 +13,8 @@ for (const [name, how] of Object.entries({ "wide and light": { width: 1100 }, "p
 		if (how.touch) {
 			const b = await page.box("#Switch .bs-switch:not(:has([aria-checked=true]))"); await page.tap(b.x + b.w - 24, b.cy); await nap(200);
 			assert.equal(await page.run('return document.querySelectorAll("#Switch [aria-checked=true]").length'), 2);
+			const drop = await page.box("#Drop .bs-stage svg"); await page.tap(drop.cx, drop.cy); await nap(100);
+			assert.deepEqual(await page.run('const it=document.querySelector("#Drop .bs-stage svg");return [document.activeElement===it,getComputedStyle(it).outlineStyle]'), [true, "none"], "a touch draws no box round it");
 		}
 		if (how.calm) { await page.run("scrollTo(0,0)"); await nap(1200); assert.equal(await page.frames(), 0); }
 		assert.ok(await page.run('const at=document.querySelector("#Keyboard .bs-keyboard").parentElement.getBoundingClientRect(),is=document.querySelector("#Keyboard .bs-keyboard").shadowRoot.querySelector(".panel").getBoundingClientRect();return is.top>=at.top&&is.bottom<=at.bottom+1&&is.height>200'), "the keyboard is in its place");
