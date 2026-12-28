@@ -1,0 +1,192 @@
+/// What an agent may write: the shape, place and names of things. An unknown field is refused, so
+/// data can't ask for a different feel.
+namespace feel
+
+@derive(std.Json, Copy, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Ink { Bone, Red, Water, Moss, Amber }
+
+@derive(std.Json, Copy, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Weight { Light, Medium, Heavy }
+
+/// What a drag does: turn the object where it stands, or carry it.
+@derive(std.Json, Copy, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Grip { Turn, Carry }
+
+@derive(std.Json, Copy, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Shape { Ball, Can, Ring, Lathe }
+
+@derive(std.Json, Copy, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Kind { Drop, Pool }
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Part {
+    pub shape: Shape,
+    /// For a lathe: `[radius, height]` pairs from the bottom of the axis to the top, turned about it.
+    @std.Json(omit_empty) pub profile: Vec<Vec<f32>>,
+    /// Rounds a lathe's corners.
+    pub smooth: bool = false,
+    /// 0 is round. 4 makes a box of a can, 6 a nut.
+    pub sides: u64 = 0,
+    pub x: f32 = 0.0,
+    pub y: f32 = 0.0,
+    pub z: f32 = 0.0,
+    pub wide: f32 = 1.0,
+    pub tall: f32 = 1.0,
+    pub deep: f32 = 1.0,
+    /// Degrees. Pitch brings the top toward you, then roll takes it left.
+    pub pitch: f32 = 0.0,
+    pub roll: f32 = 0.0,
+    /// For a ring: the radius of its tube, against its own.
+    pub thick: f32 = 0.3,
+    @std.Json(omit_empty) pub ink: Option<Ink>,
+}
+
+/// A named place on a part's surface that can be chosen.
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Spot {
+    pub id: str,
+    pub label: str,
+    pub part: u64 = 0,
+    /// Degrees round the axis from the right, 90 toward you, and 0 to 1 along the profile.
+    pub around: f32 = 0.0,
+    pub along: f32 = 0.5,
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Thing {
+    pub id: str,
+    pub label: str,
+    pub x: f32,
+    pub y: f32,
+    /// The radius of a ball that just holds it.
+    pub size: f32,
+    pub parts: Vec<Part>,
+    @std.Json(omit_empty) pub spots: Vec<Spot>,
+    pub ink: Ink = .Bone,
+    pub grip: Grip = .Turn,
+    pub weight: Weight = .Medium,
+    /// The pool it floats or sinks in.
+    pub pool: str = "",
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Fluid {
+    pub id: str,
+    pub label: str,
+    pub kind: Kind,
+    /// The middle and size of the box it may move in.
+    pub x: f32,
+    pub y: f32,
+    pub wide: f32,
+    pub tall: f32,
+    /// How much of a pool is full.
+    pub fill: f32 = 0.6,
+    pub ink: Ink = .Red,
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Scene {
+    @std.Json(omit_empty) pub things: Vec<Thing>,
+    @std.Json(omit_empty) pub fluids: Vec<Fluid>,
+}
+
+/// Why a scene was refused, in words an agent can act on.
+pub struct Refused { pub why: str }
+
+priv fn within(name: str, v: f32, lo: f32, hi: f32) fails { Refused } {
+    if !(v >= lo && v <= hi) {
+        fail Refused { why: "$name is ${std.text.fmt_f32_fixed(v, 2)}; it must be from ${std.text.fmt_f32_fixed(lo, 2)} to ${std.text.fmt_f32_fixed(hi, 2)}" }
+    }
+}
+
+priv fn named(what: str, id: str, label: str, mut seen: Set<str>) fails { Refused } {
+    if id.is_empty() || id.len() > 64 { fail Refused { why: "$what needs an id of 1 to 64 bytes" } }
+    if label.is_empty() || label.len() > 80 { fail Refused { why: "$id needs a label of 1 to 80 bytes" } }
+    if !seen.insert(id.clone()) { fail Refused { why: "the id $id is used twice" } }
+}
+
+/// Reads a scene, or says what is wrong with it.
+pub fn read(json: [u8]) -> Scene fails { Refused } {
+    let scene = try { std.json.decode_bytes<Scene>(json)? } catch {
+        bad => fail Refused { why: bad.format_in(json) }
+    }
+    if scene.things.len() > 8 { fail Refused { why: "a stage holds at most 8 things" } }
+    if scene.fluids.len() > 2 { fail Refused { why: "a stage holds at most 2 fluids" } }
+    let seen: Set<str> = Set.new()
+    for f in scene.fluids {
+        named("a fluid", f.id, f.label, mut seen)?
+        within("${f.id}.wide", f.wide, 160.0, W)?
+        within("${f.id}.tall", f.tall, 120.0, H)?
+        within("${f.id}.x", f.x, f.wide * 0.5, W - f.wide * 0.5)?
+        within("${f.id}.y", f.y, f.tall * 0.5, H - f.tall * 0.5)?
+        within("${f.id}.fill", f.fill, 0.2, 0.85)?
+    }
+    let parts: u64 = 0
+    for t in scene.things { parts += t.parts.len() }
+    if parts > 32 { fail Refused { why: "this stage has $parts parts; it holds at most 32" } }
+    for t in scene.things {
+        named("a thing", t.id, t.label, mut seen)?
+        within("${t.id}.size", t.size, 30.0, 260.0)?
+        within("${t.id}.x", t.x, t.size, W - t.size)?
+        within("${t.id}.y", t.y, t.size, H - t.size)?
+        if t.parts.len() == 0 || t.parts.len() > 8 { fail Refused { why: "${t.id} needs 1 to 8 parts" } }
+        if t.spots.len() > 8 { fail Refused { why: "${t.id} has more than 8 spots" } }
+        if !t.pool.is_empty() {
+            let held = false
+            for f in scene.fluids {
+                if f.id == t.pool && f.kind == .Pool {
+                    held = true
+                    if t.size * 2.0 > std.f32.min(f.wide, f.tall * 1.4) { fail Refused { why: "${t.id} is too big for ${f.id}" } }
+                }
+            }
+            if !held { fail Refused { why: "${t.id}.pool names no pool on this stage: ${t.pool}" } }
+        }
+        for p in t.parts {
+            for v in [p.x, p.y, p.z] { within("a part's place in ${t.id}", v, -4.0, 4.0)? }
+            for v in [p.wide, p.tall, p.deep] { within("a part's size in ${t.id}", v, 0.02, 4.0)? }
+            for v in [p.pitch, p.roll] { within("a part's angle in ${t.id}", v, -360.0, 360.0)? }
+            within("a ring's thick in ${t.id}", p.thick, 0.03, 0.9)?
+            if p.sides == 1 || p.sides == 2 || p.sides > 12 { fail Refused { why: "sides in ${t.id} must be 0 for round, or 3 to 12" } }
+            if p.shape == .Lathe {
+                if p.profile.len() < 3 || p.profile.len() > 64 { fail Refused { why: "a lathe in ${t.id} needs a profile of 3 to 64 pairs" } }
+                for at in p.profile {
+                    if at.len() != 2 { fail Refused { why: "a profile in ${t.id} is made of [radius, height] pairs" } }
+                    within("a profile radius in ${t.id}", at[0], 0.0, 4.0)?
+                    within("a profile height in ${t.id}", at[1], -4.0, 4.0)?
+                }
+                if std.f32.abs(area(p.profile)) < 0.001 { fail Refused { why: "a profile in ${t.id} encloses nothing" } }
+            } else if p.profile.len() > 0 {
+                fail Refused { why: "only a lathe takes a profile, in ${t.id}" }
+            }
+        }
+        let marks: Set<str> = Set.new()
+        for s in t.spots {
+            named("a spot", s.id, s.label, mut marks)?
+            if s.part >= t.parts.len() { fail Refused { why: "${s.id} is on part ${s.part}, and ${t.id} has ${t.parts.len()}" } }
+            within("${s.id}.around", s.around, -360.0, 360.0)?
+            within("${s.id}.along", s.along, 0.0, 1.0)?
+        }
+    }
+    scene
+}
+
+/// Twice the area a profile encloses with the axis. Positive when it runs from the bottom to the top.
+pub fn area(profile: [Vec<f32>]) -> f32 {
+    let sum: f32 = 0.0
+    let n = profile.len()
+    for i in 0..n {
+        let j = (i + 1) % n
+        sum += profile[i][0] * profile[j][1] - profile[j][0] * profile[i][1]
+    }
+    sum
+}

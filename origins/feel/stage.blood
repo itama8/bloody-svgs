@@ -1,0 +1,473 @@
+/// The stage: what a press, a drag, a hold and a key do. Every thing answers in the same way.
+namespace feel
+
+@derive(Copy, Eq)
+pub enum Hit { Nothing, Thing(u64), Spot(u64, u64), Fluid(u64) }
+
+/// A thing while it is on the stage. Each value has a place, a speed and somewhere to go, so any
+/// of them can be caught half way and sent back without a jump.
+pub struct Actor {
+    pub sheets: Vec<Sheet>,
+    pub spots: Vec<(V3, V3)>,
+    pub depth: Vec<f32>,
+    /// How wide it looks, against its size.
+    pub girth: f32,
+    /// How far it reaches to the side at any turn, and below its middle as last drawn, against its size.
+    pub arm: f32,
+    pub foot: f32,
+    pub size: f32,
+    pub grip: Grip,
+    pub weight: Weight,
+    pub pool: Option<u64>,
+    pub yaw: motion.Value,
+    pub tilt: motion.Value,
+    pub lean: motion.Value,
+    pub x: motion.Value,
+    pub y: motion.Value,
+    pub lift: motion.Value,
+    pub squeeze: motion.Value,
+    pub shown: motion.Value,
+    pub facing: bool,
+    pub coast: f32,
+    line: f32,
+    /// The last drawing, and the pose it was of.
+    drawn: std.bytes.Bytes,
+    drawn_at: Option<Pose>,
+}
+
+pub struct Stage {
+    pub scene: Scene,
+    pub actors: Vec<Actor>,
+    pub waters: Vec<Water>,
+    pub picked: Hit,
+    pub held: Hit,
+    pub over: Hit,
+    pub down: bool,
+    pub dragging: bool,
+    pub x: f32, pub y: f32,
+    pub vx: f32, pub vy: f32,
+    pub near: bool,
+    age: f32,
+    from_x: f32, from_y: f32,
+    last_x: f32, last_y: f32,
+    was_yaw: f32, was_tilt: f32, was_x: f32, was_y: f32,
+    owed: f32,
+}
+
+pub fn Stage.new(move scene: Scene) -> Stage {
+    let waters: Vec<Water> = []
+    for f in scene.fluids { waters.push(Water.new(f)) }
+    let actors: Vec<Actor> = []
+    let parts: u64 = 0
+    for t in scene.things { parts += t.parts.len() }
+    for t in scene.things {
+        let sheets = solid(t, rounds_for(parts))
+        let spots: Vec<(V3, V3)> = []
+        for s in t.spots { spots.push(place(sheets, s)) }
+        let pool: Option<u64> = .None
+        for i in 0..scene.fluids.len() { if !t.pool.is_empty() && scene.fluids[i].id == t.pool { pool = .Some(i) } }
+        let a = Actor {
+            arm: arm(sheets), foot: 1.0,
+            sheets, spots, depth: new_depth(), girth: 1.0, size: t.size, grip: t.grip, weight: t.weight, pool,
+            yaw: motion.rest(-0.5), tilt: motion.rest(0.32), lean: motion.rest(0.0),
+            x: motion.rest(t.x), y: motion.rest(t.y),
+            lift: motion.rest(0.0), squeeze: motion.rest(1.0), shown: motion.rest(1.0),
+            facing: false, coast: 0.0, line: 0.0,
+            drawn: std.bytes.Bytes.new(), drawn_at: .None,
+        }
+        let unseen = std.bytes.Bytes.new()
+        a.foot = engrave(mut unseen, a.sheets, a.pose(), mut a.depth)
+        let covered: f32 = 0.0
+        for d in a.depth { if d > -9.0 { covered += 1.0 } }
+        a.girth = std.f32.clamp(std.f32.sqrt(covered / std.f32.PI) / (0.47 * DEEP.to_f32()), 0.3, 1.0)
+        if pool is .Some(i) {
+            a.x = motion.rest(std.f32.clamp(t.x, waters[i].left + a.arm * a.size, waters[i].left + waters[i].wide - a.arm * a.size))
+            a.line = waters[i].level(a.x.x, a.girth * a.size)
+        }
+        actors.push(a)
+    }
+    Stage {
+        scene, actors, waters, picked: .Nothing, held: .Nothing, over: .Nothing,
+        down: false, dragging: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, near: false, age: 0.0,
+        from_x: 0.0, from_y: 0.0, last_x: 0.0, last_y: 0.0,
+        was_yaw: 0.0, was_tilt: 0.0, was_x: 0.0, was_y: 0.0, owed: 0.0,
+    }
+}
+
+pub fn Actor.pose(a: Actor) -> Pose {
+    Pose { yaw: a.yaw.x, tilt: a.tilt.x, lean: a.lean.x, x: a.x.x, y: a.y.x, r: a.size * a.squeeze.x * (1.0 + 0.1 * a.lift.x) }
+}
+
+/// A spot on the stage now, and whether it can be seen.
+pub fn Actor.spot(a: Actor, i: u64) -> (f32, f32, bool) {
+    let p = a.pose()
+    let v = p.turn(a.spots[i].0)
+    let n = p.turn(a.spots[i].1)
+    let (x, y) = screen(p, v)
+    (x, y, n.z > 0.08 && seen(a.depth, v))
+}
+
+/// What is under a point. What looks nearest wins, then what is within a fingertip.
+pub fn Stage.hit(s: Stage, x: f32, y: f32) -> Hit {
+    let n = s.actors.len()
+    let chosen = match s.picked { .Thing(i) => i, .Spot(i, _) => i, _ => n }
+    for reach in [0.0f32, REACH] {
+        for k in 0..=n {
+            // The chosen one is drawn on top, then the last of the rest.
+            let i = if k == 0 { chosen } else { n - k }
+            if i >= n { continue }
+            let best = Hit.Nothing
+            let nearest = REACH * REACH
+            for j in 0..s.actors[i].spots.len() {
+                let (sx, sy, seen) = s.actors[i].spot(j)
+                let d = (sx - x) * (sx - x) + (sy - y) * (sy - y)
+                if seen && d < nearest { nearest = d; best = .Spot(i, j) }
+            }
+            if best != .Nothing { return best }
+            if touches(s.actors[i].depth, s.actors[i].pose(), x, y, reach) { return .Thing(i) }
+        }
+        for i in 0..s.waters.len() { if s.waters[i].wet(x, y) { return .Fluid(i) } }
+    }
+    .Nothing
+}
+
+priv fn sane(v: f32, most: f32) -> f32 { if std.f32.is_finite(v) { std.f32.clamp(v, -200.0, most + 200.0) } else { 0.0 } }
+
+pub fn Stage.press(mut s: Stage, x: f32, y: f32) {
+    if s.down { s.release(true) }
+    s.x = sane(x, W)
+    s.y = sane(y, H)
+    s.last_x = s.x
+    s.last_y = s.y
+    s.from_x = s.x
+    s.from_y = s.y
+    s.vx = 0.0
+    s.vy = 0.0
+    s.age = 0.0
+    s.down = true
+    s.near = true
+    s.dragging = false
+    s.held = s.hit(s.x, s.y)
+    match s.held {
+        .Thing(i) | .Spot(i, _) => {
+            // Touching a thing catches it.
+            s.actors[i].coast = 0.0
+            s.actors[i].yaw = motion.rest(s.actors[i].yaw.x)
+            s.actors[i].facing = false
+            if s.actors[i].grip == .Carry { s.actors[i].x = motion.rest(s.actors[i].x.x) }
+            motion.retarget(mut s.actors[i].squeeze, 0.95)
+        }
+        .Fluid(i) => s.waters[i].splash(s.x, s.y)
+        .Nothing => {}
+    }
+}
+
+pub fn Stage.move_to(mut s: Stage, x: f32, y: f32) {
+    if !s.near {
+        s.last_x = sane(x, W)
+        s.last_y = sane(y, H)
+        s.vx = 0.0
+        s.vy = 0.0
+    }
+    s.x = sane(x, W)
+    s.y = sane(y, H)
+    s.near = true
+    if !s.down {
+        s.over = s.hit(s.x, s.y)
+        return
+    }
+    let i = match s.held { .Thing(i) => i, .Spot(i, _) => i, _ => return }
+    if !s.dragging {
+        if std.f32.hypot(s.x - s.from_x, s.y - s.from_y) <= SLOP { return }
+        // The drag starts from here, so passing the threshold moves nothing.
+        s.dragging = true
+        s.from_x = s.x
+        s.from_y = s.y
+        s.was_yaw = s.actors[i].yaw.x
+        s.was_tilt = s.actors[i].tilt.x
+        s.was_x = s.actors[i].x.x
+        s.was_y = s.actors[i].y.x
+        return
+    }
+    let dx = s.x - s.from_x
+    let dy = s.y - s.from_y
+    let size = s.actors[i].size
+    if s.actors[i].grip == .Turn {
+        s.actors[i].yaw = motion.rest(s.was_yaw + dx / size)
+        s.actors[i].tilt = motion.rest(rubber(s.was_tilt + dy / size, TILT_MAX))
+    } else {
+        s.actors[i].x = motion.rest(std.f32.clamp(s.was_x + dx, size, W - size))
+        s.actors[i].y = motion.rest(std.f32.clamp(s.was_y + dy, size, H - size))
+    }
+}
+
+/// How fast the hand goes, remembered briefly.
+priv fn Stage.follow(mut s: Stage, dt: f32) {
+    let mix = 1.0 - std.f32.exp(-dt / HAND_MEMORY)
+    s.vx += ((s.x - s.last_x) / dt - s.vx) * mix
+    s.vy += ((s.y - s.last_y) / dt - s.vy) * mix
+    s.last_x = s.x
+    s.last_y = s.y
+}
+
+/// Lets go. A `cancelled` press chooses nothing and throws nothing.
+pub fn Stage.release(mut s: Stage, cancelled: bool) {
+    if !s.down { return }
+    if s.x != s.last_x || s.y != s.last_y { s.follow(STEP) }
+    s.down = false
+    let held = s.held
+    s.held = .Nothing
+    let dragged = s.dragging
+    s.dragging = false
+    match held {
+        .Thing(i) | .Spot(i, _) => {
+            motion.retarget(mut s.actors[i].squeeze, 1.0)
+            if dragged {
+                let size = s.actors[i].size
+                if s.actors[i].grip == .Turn {
+                    let spin = if cancelled { 0.0 } else { std.f32.clamp(s.vx / size, -SPIN_MAX, SPIN_MAX) }
+                    let tip = if cancelled { 0.0 } else { std.f32.clamp(s.vy / size, -SPIN_MAX, SPIN_MAX) }
+                    s.actors[i].coast = if std.f32.abs(spin) > 0.15 { spin } else { 0.0 }
+                    // Near the limit there is less left to flick into.
+                    let lean = s.actors[i].tilt.x
+                    if tip * lean > 0.0 { tip *= std.f32.clamp((TILT_MAX - std.f32.abs(lean)) / (TILT_MAX - TILT_REST), 0.0, 1.0) }
+                    s.actors[i].tilt.v = tip
+                    s.actors[i].tilt.to = std.f32.clamp(s.actors[i].tilt.x + tip * 0.12, -TILT_REST, TILT_REST)
+                } else {
+                    let vx = if cancelled { 0.0 } else { std.f32.clamp(s.vx, -THROW_MAX, THROW_MAX) }
+                    let vy = if cancelled { 0.0 } else { std.f32.clamp(s.vy, -THROW_MAX, THROW_MAX) }
+                    s.actors[i].x.v = vx
+                    s.actors[i].y.v = vy
+                    s.actors[i].x.to = std.f32.clamp(s.actors[i].x.x + vx * 0.14, size, W - size)
+                    s.actors[i].y.to = std.f32.clamp(s.actors[i].y.x + vy * 0.14, size, H - size)
+                    if s.actors[i].pool is .Some(p) {
+                        let g = s.actors[i].arm * size
+                        s.actors[i].x.to = std.f32.clamp(s.actors[i].x.to, s.waters[p].left + g, s.waters[p].left + s.waters[p].wide - g)
+                        s.waters[p].wake()
+                    }
+                }
+            } else if !cancelled {
+                s.choose(held)
+            }
+        }
+        .Fluid(_) => {}
+        .Nothing => if !cancelled { s.choose(.Nothing) }
+    }
+}
+
+pub fn Stage.leave(mut s: Stage) {
+    if !s.down { s.near = false; s.over = .Nothing }
+}
+
+/// Chooses a thing, a spot on one, a fluid or nothing. A chosen spot turns to face you.
+pub fn Stage.choose(mut s: Stage, what: Hit) {
+    s.picked = what
+    let chosen = match what { .Thing(i) => i, .Spot(i, _) => i, _ => s.actors.len() }
+    for i in 0..s.actors.len() {
+        motion.retarget(mut s.actors[i].lift, if i == chosen { 1.0 } else { 0.0 })
+        motion.retarget(mut s.actors[i].shown, if i == chosen || chosen == s.actors.len() { 1.0 } else { 0.42 })
+    }
+    if what is .Spot(i, j) {
+        let n = s.actors[i].spots[j].1
+        let at = s.actors[i].yaw.x
+        // Straight up or down has no side to turn to.
+        let to = if std.f32.abs(n.y) > 0.999 { at } else { -std.f32.atan2(n.x, n.z) }
+        let way = std.f32.rem_euclid(to - at + std.f32.PI, motion.TAU) - std.f32.PI
+        s.actors[i].yaw.v = s.actors[i].coast
+        s.actors[i].coast = 0.0
+        s.actors[i].yaw.to = at + way
+        s.actors[i].facing = true
+        motion.retarget(mut s.actors[i].tilt, std.f32.clamp(std.f32.asin(std.f32.clamp(n.y, -1.0, 1.0)), -TILT_REST, TILT_REST))
+    }
+}
+
+/// Everything a key can choose, in order: each thing, then its spots, then the fluids.
+priv fn Stage.stops(s: Stage) -> Vec<Hit> {
+    let out: Vec<Hit> = []
+    for i in 0..s.actors.len() {
+        out.push(.Thing(i))
+        for j in 0..s.actors[i].spots.len() { out.push(.Spot(i, j)) }
+    }
+    for i in 0..s.waters.len() { out.push(.Fluid(i)) }
+    out
+}
+
+/// Chooses the next or last stop. False at the end, so the page's focus can move on.
+pub fn Stage.walk(mut s: Stage, forward: bool) -> bool {
+    let all = s.stops()
+    if all.len() == 0 { return false }
+    let at = all.len()
+    for i in 0..all.len() { if all[i] == s.picked { at = i } }
+    let to = if at == all.len() { if forward { 0u64 } else { all.len() - 1 } } else if forward { at + 1 } else if at == 0 { all.len() } else { at - 1 }
+    if to >= all.len() {
+        s.choose(.Nothing)
+        return false
+    }
+    s.choose(all[to])
+    true
+}
+
+/// An arrow key turns, carries or stirs what is chosen, as a short drag would.
+pub fn Stage.nudge(mut s: Stage, dx: f32, dy: f32) -> bool {
+    match s.picked {
+        .Thing(i) | .Spot(i, _) => {
+            let size = s.actors[i].size
+            if s.actors[i].grip == .Turn {
+                s.actors[i].coast = std.f32.clamp(s.actors[i].coast + dx * 2.4, -SPIN_MAX, SPIN_MAX)
+                s.actors[i].yaw = motion.rest(s.actors[i].yaw.x)
+                s.actors[i].facing = false
+                motion.retarget(mut s.actors[i].tilt, std.f32.clamp(s.actors[i].tilt.to + dy * 0.25, -TILT_REST, TILT_REST))
+            } else {
+                let (lo, hi) = s.span(i)
+                motion.retarget(mut s.actors[i].x, std.f32.clamp(s.actors[i].x.to + dx * 48.0, lo, hi))
+                if s.actors[i].pool is .None { motion.retarget(mut s.actors[i].y, std.f32.clamp(s.actors[i].y.to + dy * 48.0, size, H - size)) }
+            }
+            true
+        }
+        .Fluid(i) => {
+            let f = s.waters[i]
+            s.waters[i].splash(f.left + f.wide * (0.5 - dx * 0.2), f.top + f.tall * (0.55 - dy * 0.2))
+            true
+        }
+        .Nothing => false
+    }
+}
+
+/// Space or Enter: a press in the middle of what is chosen.
+pub fn Stage.poke(mut s: Stage) -> bool {
+    match s.picked {
+        .Thing(i) | .Spot(i, _) => { s.actors[i].squeeze.v = -1.6; s.actors[i].squeeze.to = 1.0; true }
+        .Fluid(i) => {
+            let x = s.waters[i].left + s.waters[i].wide * 0.5
+            s.waters[i].splash(x, if s.waters[i].kind == .Pool { s.waters[i].level(x, 20.0) + 30.0 } else { s.waters[i].top + s.waters[i].tall * 0.5 })
+            true
+        }
+        .Nothing => false
+    }
+}
+
+/// Where a thing may stand, from side to side.
+priv fn Stage.span(s: Stage, i: u64) -> (f32, f32) {
+    let size = s.actors[i].size
+    let g = s.actors[i].arm * size
+    if s.actors[i].pool is .Some(p) { (s.waters[p].left + g, s.waters[p].left + s.waters[p].wide - g) } else { (size, W - size) }
+}
+
+/// Sends things that would come to rest in each other apart. In a pool they part sideways, and one can
+/// lie under another. What you hold does not give way, and neither does a thing made to stand still.
+priv fn Stage.part(mut s: Stage, held: u64) {
+    for i in 0..s.actors.len() {
+        for j in i + 1..s.actors.len() {
+            let afloat = s.actors[i].pool is .Some(_) && s.actors[j].pool is .Some(_)
+            let a_gives = i != held && (s.actors[i].pool is .Some(_) || s.actors[i].grip == .Carry)
+            let b_gives = j != held && (s.actors[j].pool is .Some(_) || s.actors[j].grip == .Carry)
+            if !a_gives && !b_gives { continue }
+            let wide = s.actors[i].arm * s.actors[i].size + s.actors[j].arm * s.actors[j].size
+            let tall = s.actors[i].foot * s.actors[i].size + s.actors[j].foot * s.actors[j].size
+            let room = (s.actors[i].girth * s.actors[i].size + s.actors[j].girth * s.actors[j].size) * 0.94
+            let dx = s.actors[j].x.to - s.actors[i].x.to
+            let dy = s.actors[j].y.to - s.actors[i].y.to
+            let want = if afloat { wide * std.f32.sqrt(std.f32.max(0.0, 1.0 - dy * dy / (tall * tall))) } else { room }
+            let apart = if afloat { std.f32.abs(dx) } else { std.f32.hypot(dx, dy) }
+            if apart > want - 1.0 { continue }
+            let level = afloat || apart < 1.0
+            let ux = if !level { dx / apart } else if dx < 0.0 { -1.0f32 } else { 1.0 }
+            let uy = if level { 0.0f32 } else { dy / apart }
+            let push = (want - apart) * (if a_gives && b_gives { 0.5f32 } else { 1.0 })
+            for (k, gives, way) in [(i, a_gives, -1.0f32), (j, b_gives, 1.0)] {
+                if !gives { continue }
+                let (lo, hi) = s.span(k)
+                motion.retarget(mut s.actors[k].x, std.f32.clamp(s.actors[k].x.to + ux * push * way, lo, hi))
+                if s.actors[k].pool is .None {
+                    let size = s.actors[k].size
+                    motion.retarget(mut s.actors[k].y, std.f32.clamp(s.actors[k].y.to + uy * push * way, size, H - size))
+                }
+            }
+        }
+    }
+}
+
+/// Moves time on. `calm` is for people who ask for less motion: things go straight to where they were
+/// going, and fluids hold still. False when nothing moves, so the page can stop.
+pub fn Stage.tick(mut s: Stage, elapsed: f32, calm: bool) -> bool {
+    let dt = if elapsed > 0.001 { std.f32.min(elapsed, 0.05) } else { 0.001 }
+    s.follow(dt)
+    if s.down { s.age += dt }
+    let busy = s.down || std.f32.abs(s.vx) + std.f32.abs(s.vy) > 1.0
+    let held = match s.held { .Thing(i) => i, .Spot(i, _) => i, _ => s.actors.len() }
+    if !s.dragging { s.part(held) }
+    for i in 0..s.actors.len() {
+        let mine = i == held && s.dragging
+        if s.actors[i].pool is .Some(p) && !mine {
+            let g = s.actors[i].girth * s.actors[i].size
+            let level = s.waters[p].level(s.actors[i].x.x, g)
+            s.actors[i].line += (level - s.actors[i].line) * (1.0 - std.f32.exp(-dt / 0.12))
+            let bottom = s.waters[p].top + s.waters[p].tall - s.actors[i].foot * s.actors[i].size * (1.0 + 0.1 * s.actors[i].lift.to)
+            let to = std.f32.min(bottom, s.actors[i].line + (draft_of(s.actors[i].weight) * 2.0 - 1.0) * g)
+            // Do not chase a ripple too small to see.
+            if std.f32.abs(to - s.actors[i].y.to) > 0.6 { motion.retarget(mut s.actors[i].y, to) }
+            let slope = (s.waters[p].level(s.actors[i].x.x - g, 12.0) - s.waters[p].level(s.actors[i].x.x + g, 12.0)) / (2.0 * g)
+            let lean = if to < bottom { std.f32.clamp(slope * 0.7, -0.4, 0.4) } else { 0.0 }
+            if std.f32.abs(lean - s.actors[i].lean.to) > 0.03 { motion.retarget(mut s.actors[i].lean, lean) }
+        }
+        if s.actors[i].advance(dt, calm) { busy = true }
+    }
+    if calm {
+        for w in mut s.waters { w.wake() }
+        return busy
+    }
+    s.owed = std.f32.min(s.owed + dt, STEP * 3.0)
+    let steps: u64 = 0
+    while s.owed >= STEP { s.owed -= STEP; steps += 1 }
+    for w in 0..s.waters.len() {
+        let blocks: Vec<Block> = []
+        let pushed = false
+        let bobbing = false
+        for i in 0..s.actors.len() {
+            let mine = i == held && s.dragging
+            let vx = if mine && s.actors[i].grip == .Carry { s.vx } else { s.actors[i].x.v }
+            let vy = if mine && s.actors[i].grip == .Carry { s.vy } else { s.actors[i].y.v }
+            if std.f32.abs(vx) + std.f32.abs(vy) > 8.0 {
+                // A thing afloat stirs the water it follows, so its own bobbing must not keep the pool up.
+                if s.actors[i].pool is .Some(_) && !mine { bobbing = true } else { pushed = true }
+            }
+            blocks.push(Block { x: s.actors[i].x.x, y: s.actors[i].y.x, r: s.actors[i].girth * s.actors[i].size * 0.9, dx: vx * STEP, dy: vy * STEP })
+        }
+        let mine = s.held == .Fluid(w)
+        let moving = std.f32.abs(s.vx) + std.f32.abs(s.vy) > 4.0
+        let here = s.near && (mine || (!s.down && s.over == .Fluid(w)))
+        let hand = Hand { x: s.x, y: s.y, dx: s.vx * STEP, dy: s.vy * STEP, pull: mine && s.age > HOLD, here }
+        if pushed || mine || (here && moving) { s.waters[w].wake() } else if bobbing { s.waters[w].stir() }
+        if !s.waters[w].awake() { continue }
+        for _ in 0..steps { s.waters[w].step(hand, blocks) }
+        if steps > 0 { s.waters[w].surface() }
+        busy = true
+    }
+    busy
+}
+
+priv fn go(mut v: motion.Value, s: motion.Spring, dt: f32, eps: f32, calm: bool) -> bool {
+    if calm { v = motion.rest(v.to); return false }
+    motion.advance(mut v, s, dt, eps)
+}
+
+priv fn Actor.advance(mut a: Actor, dt: f32, calm: bool) -> bool {
+    let busy = false
+    if a.coast != 0.0 {
+        let last = coast_of(a.weight)
+        let fade = std.f32.exp(-dt / last)
+        a.yaw = motion.rest(a.yaw.x + a.coast * last * (1.0 - fade))
+        a.coast *= fade
+        if calm || std.f32.abs(a.coast) < 0.03 { a.coast = 0.0 }
+        busy = true
+    }
+    if go(mut a.yaw, FACE, dt, 0.001, calm) { busy = true }
+    if go(mut a.tilt, if a.facing { FACE } else { RIGHT_ITSELF }, dt, 0.001, calm) { busy = true }
+    if go(mut a.lean, FLOAT, dt, 0.002, calm) { busy = true }
+    if go(mut a.x, LAND, dt, 0.05, calm) { busy = true }
+    if go(mut a.y, if a.pool is .Some(_) { FLOAT } else { LAND }, dt, 0.05, calm) { busy = true }
+    if go(mut a.lift, LIFT, dt, 0.001, calm) { busy = true }
+    if go(mut a.squeeze, if a.squeeze.to < 1.0 { PRESS } else { RELEASE }, dt, 0.0005, calm) { busy = true }
+    if go(mut a.shown, FADE, dt, 0.002, calm) { busy = true }
+    busy
+}

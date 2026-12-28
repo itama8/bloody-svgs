@@ -1,0 +1,48 @@
+/// Writes SVG with short numbers.
+namespace feel
+
+/// One decimal, no trailing zero. Not finite, or far outside any drawing, is clamped.
+pub fn num(mut out: std.bytes.Bytes, v: f32) {
+    let safe = if std.f32.is_finite(v) { std.f32.clamp(v, -9999.0, 9999.0) } else { 0.0 }
+    let tenths = (std.f32.abs(safe) * 10.0 + 0.5).to_u64()
+    if safe < 0.0 && tenths > 0 { out.push_byte('-') }
+    out.push_u64(tenths / 10)
+    if tenths % 10 != 0 {
+        out.push_byte('.')
+        out.push_u64(tenths % 10)
+    }
+}
+
+pub fn pair(mut out: std.bytes.Bytes, x: f32, y: f32) {
+    num(mut out, x)
+    out.push_byte(' ')
+    num(mut out, y)
+}
+
+/// 0 to 1 in hundredths.
+pub fn part_of_one(mut out: std.bytes.Bytes, v: f32) {
+    let k = (std.f32.clamp(v, 0.0, 1.0) * 100.0 + 0.5).to_u64()
+    out.push_u64(k / 100)
+    out.push_byte('.')
+    if k % 100 < 10 { out.push_byte('0') }
+    out.push_u64(k % 100)
+}
+
+/// Text from an agent, made safe to put in markup.
+pub fn plain(mut out: std.bytes.Bytes, s: str) {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == '<' { out.push_str("&lt;") } else if b == '&' { out.push_str("&amp;") } else if b == '"' { out.push_str("&quot;") } else if b >= 32 { out.push_byte(b) }
+    }
+}
+
+/// An ink: its shadow, then from dark to bright.
+pub fn tones(i: Ink) -> [str; 5] {
+    match i {
+        .Bone => ["#1b1a1a", "#4c4844", "#8f877e", "#d9d0c3", "#fffaf0"],
+        .Red => ["#2a060c", "#7d0f22", "#c91f36", "#f2525a", "#ffd9cf"],
+        .Water => ["#06212b", "#0d5168", "#1c89a8", "#5ec4db", "#e2fbff"],
+        .Moss => ["#121d10", "#33502a", "#64894b", "#a9c984", "#f1fbdc"],
+        .Amber => ["#2a1804", "#7a4a0c", "#c98419", "#f3bd4f", "#fff3cf"],
+    }
+}

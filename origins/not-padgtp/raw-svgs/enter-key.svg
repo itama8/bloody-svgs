@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="333 215 57 48" width="57" height="48" role="img" aria-labelledby="title">
+  <title id="title">Enter key</title>
+  <style>
+    svg {
+      color: var(--keyboard-ink, #e7e9ed);
+      font-family: "Cal Sans", system-ui, sans-serif;
+      font-weight: 400;
+      shape-rendering: geometricPrecision;
+    }
+    @media (prefers-color-scheme: light) {
+      svg { color: var(--keyboard-ink, #202027); }
+    }
+    .board-outline, .key-outline, .divider {
+      fill: none;
+      stroke: currentColor;
+      vector-effect: non-scaling-stroke;
+    }
+    .board-outline, .divider { stroke-opacity: .22; }
+    .key-outline { stroke-opacity: .38; }
+    .key-legend, .alternate, .suggestions text { fill: currentColor; }
+    .key-legend, .suggestions text { text-anchor: middle; }
+    .key-legend { font-size: 21px; }
+    .alternate { font-size: 8px; opacity: .7; text-anchor: end; }
+    .utility .key-legend, .suggestions text { font-size: 13px; }
+    .utility .key-legend, .utility .icon, .suggestions { opacity: .78; }
+    .icon {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+  <defs>
+    <symbol id="return" viewBox="0 0 20 20">
+      <path d="M17.5 5v3a2 2 0 0 1-2 2H2.5m5-5-5 5 5 5" />
+    </symbol>
+  </defs>
+  <g data-key="Enter" class="utility return">
+    <rect class="key-outline" x="335" y="217" width="53" height="44" rx="5" />
+    <use class="icon" href="#return" x="351.5" y="229" width="20" height="20" />
+  </g>
+</svg>

@@ -1,0 +1,109 @@
+/// The stage as SVG, and what is chosen as words.
+namespace feel
+
+priv const TYPE: str = "font-family=\"ui-monospace,SFMono-Regular,Menlo,monospace\" font-size=\"17\""
+
+priv fn words(mut out: std.bytes.Bytes, x: f32, y: f32, end: str, fill: str, opacity: f32, s: str) {
+    out.push_str("<text x=\"")
+    num(mut out, x)
+    out.push_str("\" y=\"")
+    num(mut out, y)
+    out.push_str("\" text-anchor=\"$end\" fill=\"$fill\" ${TYPE} opacity=\"")
+    part_of_one(mut out, opacity)
+    out.push_str("\">")
+    plain(mut out, s)
+    out.push_str("</text>")
+}
+
+/// Whether a name `long` units long fits beside a thing without covering another, or the edge.
+priv fn Stage.clear(s: Stage, i: u64, y: f32, away: f32, long: f32) -> bool {
+    let from = s.actors[i].pose().r
+    let end = s.actors[i].x.x + away * (from + long)
+    if end < 0.0 || end > W { return false }
+    for j in 0..s.actors.len() {
+        let gap = (s.actors[j].x.x - s.actors[i].x.x) * away
+        if j == i || gap < 0.0 { continue }
+        let o = s.actors[j].size
+        if gap - s.actors[j].arm * o < from + long && std.f32.abs(s.actors[j].y.x - y + 26.0) < o { return false }
+    }
+    true
+}
+
+priv fn Stage.draw_thing(mut s: Stage, mut out: std.bytes.Bytes, i: u64) {
+    let p = s.actors[i].pose()
+    out.push_str("<g opacity=\"")
+    part_of_one(mut out, s.actors[i].shown.x)
+    out.push_str("\">")
+    // What has not moved is not worked out again.
+    if s.actors[i].drawn_at != .Some(p) {
+        s.actors[i].drawn.clear()
+        s.actors[i].foot = engrave(mut s.actors[i].drawn, s.actors[i].sheets, p, mut s.actors[i].depth)
+        s.actors[i].drawn_at = .Some(p)
+    }
+    out.push_bytes(s.actors[i].drawn.view_of())
+    let lift = std.f32.clamp(s.actors[i].lift.x, 0.0, 1.0)
+    for j in 0..s.actors[i].spots.len() {
+        let (x, y, seen) = s.actors[i].spot(j)
+        let mine = s.picked == .Spot(i, j)
+        let warm = mine || s.over == .Spot(i, j)
+        out.push_str("<circle cx=\"")
+        num(mut out, x)
+        out.push_str("\" cy=\"")
+        num(mut out, y)
+        out.push_str("\" r=\"")
+        num(mut out, if warm { 9.0 } else { 6.0 })
+        out.push_str(if mine { "\" fill=\"#ff4a5c\" stroke=\"#0d0c0d\" stroke-width=\"2.5\" opacity=\"" } else { "\" fill=\"#0d0c0d\" stroke=\"#ff4a5c\" stroke-width=\"2.5\" opacity=\"" })
+        part_of_one(mut out, if seen { 1.0 } else { 0.0 })
+        out.push_str("\"/>")
+        if warm && seen {
+            // The name goes to whichever side has room, on a line from the spot.
+            let long = s.scene.things[i].spots[j].label.len().to_f32() * 10.3 + 40.0
+            let right = if s.clear(i, y, 1.0, long) { true } else if s.clear(i, y, -1.0, long) { false } else { p.x < W * 0.5 }
+            let away = if right { 1.0f32 } else { -1.0 }
+            let tx = p.x + away * (p.r + 34.0)
+            let ty = std.f32.clamp(y - 26.0, 30.0, H - 20.0)
+            out.push_str("<path fill=\"none\" stroke=\"#ff4a5c\" stroke-width=\"1.5\" d=\"M")
+            pair(mut out, x + away * 9.0, y)
+            out.push_byte('L')
+            pair(mut out, tx - away * 22.0, ty)
+            out.push_byte('L')
+            pair(mut out, tx - away * 6.0, ty)
+            out.push_str("\"/>")
+            words(mut out, tx, ty + 6.0, if right { "start" } else { "end" }, "#ff8b95", 1.0, s.scene.things[i].spots[j].label)
+        }
+    }
+    if s.picked is .Thing(k) && k == i {
+        words(mut out, p.x, std.f32.min(H - 14.0, p.y + p.r * s.actors[i].girth + 44.0), "middle", "#efe8dc", lift, s.scene.things[i].label)
+    }
+    out.push_str("</g>")
+}
+
+/// The whole stage. Drawing also refreshes what a press can land on.
+pub fn Stage.draw(mut s: Stage) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(131072)
+    out.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 675\"><rect width=\"1200\" height=\"675\" fill=\"#0d0c0d\"/>")
+    for w in s.waters { w.draw(mut out) }
+    let chosen = match s.picked { .Thing(i) => i, .Spot(i, _) => i, _ => s.actors.len() }
+    for i in 0..s.actors.len() { if i != chosen { s.draw_thing(mut out, i) } }
+    if chosen < s.actors.len() { s.draw_thing(mut out, chosen) }
+    if s.picked is .Fluid(i) {
+        let f = s.waters[i]
+        words(mut out, f.left + f.wide * 0.5, std.f32.min(H - 14.0, f.top + f.tall + 48.0), "middle", "#efe8dc", 1.0, s.scene.fluids[i].label)
+    }
+    out.push_str("</svg>")
+    out
+}
+
+@derive(std.Json)
+priv struct Said { thing: str, spot: str, label: str }
+
+/// What is chosen, for Sushi and for a screen reader: `{"thing":id,"spot":id,"label":words}`.
+pub fn Stage.say(s: Stage) -> str {
+    let said = match s.picked {
+        .Nothing => Said { thing: "", spot: "", label: "" }
+        .Thing(i) => Said { thing: s.scene.things[i].id.clone(), spot: "", label: s.scene.things[i].label.clone() }
+        .Spot(i, j) => Said { thing: s.scene.things[i].id.clone(), spot: s.scene.things[i].spots[j].id.clone(), label: "${s.scene.things[i].label}, ${s.scene.things[i].spots[j].label}" }
+        .Fluid(i) => Said { thing: s.scene.fluids[i].id.clone(), spot: "", label: s.scene.fluids[i].label.clone() }
+    }
+    std.json.encode(said)
+}

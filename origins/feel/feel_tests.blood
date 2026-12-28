@@ -1,0 +1,327 @@
+/// What every object is promised, checked on objects and hands made up at random.
+namespace feel.tests
+
+const FRAME: f32 = 0.016666668
+
+/// The same numbers every run.
+@overflow(wrap)
+fn roll(mut seed: u64) -> f32 {
+    seed = seed * 6364136223846793005 + 1442695040888963407
+    (seed >> 40).to_f32() / 16777216.0
+}
+fn between(mut seed: u64, lo: f32, hi: f32) -> f32 { lo + (hi - lo) * roll(mut seed) }
+fn below(mut seed: u64, n: u64) -> u64 { std.num.min((roll(mut seed) * n.to_f32()).to_u64(), n - 1) }
+
+fn open(json: str) -> feel.Stage fails { feel.Refused } { feel.Stage.new(feel.read(std.bytes.of_str(json))?) }
+
+const BALL: str = "{\"things\":[{\"id\":\"b\",\"label\":\"Ball\",\"x\":600,\"y\":330,\"size\":200,\"parts\":[{\"shape\":\"ball\"}]}]}"
+const FLOATS: str = "{\"fluids\":[{\"id\":\"p\",\"label\":\"Pool\",\"kind\":\"pool\",\"x\":600,\"y\":385,\"wide\":900,\"tall\":420,\"fill\":0.5}],\"things\":[{\"id\":\"l\",\"label\":\"Light\",\"x\":300,\"y\":200,\"size\":60,\"grip\":\"carry\",\"weight\":\"light\",\"pool\":\"p\",\"parts\":[{\"shape\":\"ball\"}]},{\"id\":\"h\",\"label\":\"Heavy\",\"x\":800,\"y\":200,\"size\":60,\"grip\":\"carry\",\"weight\":\"heavy\",\"pool\":\"p\",\"parts\":[{\"shape\":\"ball\"}]}]}"
+const DROP: str = "{\"fluids\":[{\"id\":\"d\",\"label\":\"Drop\",\"kind\":\"drop\",\"x\":600,\"y\":337,\"wide\":900,\"tall\":500}]}"
+
+fn f1(v: f32) -> str { std.text.fmt_f32_fixed(v, 2) }
+
+/// Any scene the schema allows: odd shapes, odd sizes, some afloat.
+fn made_up(mut seed: u64) -> str {
+    let pool = roll(mut seed) < 0.35
+    let out = "{"
+    if pool { out.push("\"fluids\":[{\"id\":\"p\",\"label\":\"P\",\"kind\":\"pool\",\"x\":600,\"y\":380,\"wide\":1000,\"tall\":440,\"fill\":0.5}],") }
+    out.push("\"things\":[")
+    let n = 1 + below(mut seed, 3)
+    for i in 0..n {
+        if i > 0 { out.push(",") }
+        let size = between(mut seed, 40.0, 140.0)
+        let grip = if roll(mut seed) < 0.5 { "carry" } else { "turn" }
+        let weight = ["light", "medium", "heavy"][below(mut seed, 3)]
+        let home = if pool && roll(mut seed) < 0.7 { "\"pool\":\"p\"," } else { "" }
+        out.push("{\"id\":\"t$i\",\"label\":\"T\",\"x\":${f1(between(mut seed, size + 1.0, 1199.0 - size))},\"y\":${f1(between(mut seed, size + 1.0, 674.0 - size))},\"size\":${f1(size)},\"grip\":\"$grip\",\"weight\":\"$weight\",${home}\"parts\":[")
+        let parts = 1 + below(mut seed, 4)
+        for j in 0..parts {
+            if j > 0 { out.push(",") }
+            let shape = ["ball", "can", "ring", "lathe"][below(mut seed, 4)]
+            out.push("{\"shape\":\"$shape\",\"x\":${f1(between(mut seed, -1.5, 1.5))},\"y\":${f1(between(mut seed, -1.5, 1.5))},\"wide\":${f1(between(mut seed, 0.05, 2.0))},\"tall\":${f1(between(mut seed, 0.05, 2.0))},\"deep\":${f1(between(mut seed, 0.05, 2.0))},\"pitch\":${f1(between(mut seed, -180.0, 180.0))},\"roll\":${f1(between(mut seed, -180.0, 180.0))},\"sides\":${[0u64, 3, 4, 6][below(mut seed, 4)]}")
+            if shape == "lathe" { out.push(",\"smooth\":true,\"profile\":[[0,-1],[${f1(between(mut seed, 0.2, 1.5))},-0.6],[${f1(between(mut seed, 0.2, 1.5))},0.4],[0,1]]") }
+            out.push("}")
+        }
+        out.push("],\"spots\":[{\"id\":\"s\",\"label\":\"S\",\"around\":${f1(between(mut seed, 0.0, 360.0))},\"along\":${f1(roll(mut seed))}}]}")
+    }
+    out.push("]}")
+    out
+}
+
+fn sound(s: feel.Stage) -> bool {
+    for a in s.actors {
+        for v in [a.yaw, a.tilt, a.lean, a.x, a.y, a.lift, a.squeeze, a.shown] { if !std.f32.is_finite(v.x) || !std.f32.is_finite(v.v) { return false } }
+        if a.x.x < -a.size || a.x.x > feel.W + a.size || a.y.x < -a.size || a.y.x > feel.H + a.size { return false }
+        if std.f32.abs(a.tilt.x) > feel.TILT_MAX * 1.5 || std.f32.abs(a.coast) > feel.SPIN_MAX + 7.0 { return false }
+    }
+    for w in s.waters {
+        for b in w.beads {
+            if !(b.x >= w.left && b.x <= w.left + w.wide && b.y >= w.top && b.y <= w.top + w.tall) { return false }
+        }
+    }
+    true
+}
+
+fn drag(mut s: feel.Stage, x0: f32, y0: f32, x1: f32, y1: f32, frames: u64, dt: f32) {
+    s.press(x0, y0)
+    for k in 1..=frames {
+        let u = k.to_f32() / frames.to_f32()
+        s.move_to(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u)
+        let _ = s.tick(dt, false)
+    }
+}
+
+/// Seconds until nothing moves, or 99.
+fn settle(mut s: feel.Stage) -> f32 {
+    for k in 0..900 { if !s.tick(FRAME, false) { return k.to_f32() * FRAME } }
+    99.0
+}
+
+/// Rough hands on made-up objects.
+fn rough(first: u64) fails { feel.Refused } {
+    for n in first..first + 9 {
+        let seed = n * 7919 + 1
+        let s = open(made_up(mut seed))?
+        for _ in 0..160 {
+            let x = between(mut seed, -300.0, 1500.0)
+            let y = between(mut seed, -300.0, 900.0)
+            match below(mut seed, 9) {
+                0 => s.press(x, y)
+                1 => s.release(false)
+                2 => s.release(true)
+                3 => s.leave()
+                4 => { let _ = s.walk(roll(mut seed) < 0.7) }
+                5 => { let _ = s.nudge(1.0, -1.0) }
+                6 => { let _ = s.poke() }
+                _ => s.move_to(x, y)
+            }
+            let _ = s.tick(between(mut seed, 0.0, 0.08), false)
+            assert sound(s)
+        }
+        s.release(true)
+        s.leave()
+        assert settle(mut s) < 15.0
+        assert sound(s)
+    }
+}
+
+test "any object and any hand: nothing breaks, escapes or keeps moving, 1 of 4" { rough(0)? }
+test "any object and any hand: nothing breaks, escapes or keeps moving, 2 of 4" { rough(9)? }
+test "any object and any hand: nothing breaks, escapes or keeps moving, 3 of 4" { rough(18)? }
+test "any object and any hand: nothing breaks, escapes or keeps moving, 4 of 4" { rough(27)? }
+
+test "a press takes hold without a jump, and stops a spin" {
+    let s = open(BALL)?
+    drag(mut s, 600.0, 330.0, 800.0, 330.0, 8, FRAME)
+    s.release(false)
+    for _ in 0..10 { let _ = s.tick(FRAME, false) }
+    assert std.f32.abs(s.actors[0].coast) > 1.0
+    let before = s.actors[0].yaw.x
+    s.press(600.0, 330.0)
+    s.move_to(605.0, 330.0)
+    assert s.actors[0].yaw.x == before
+    s.move_to(612.0, 330.0)
+    assert s.actors[0].yaw.x == before
+    for _ in 0..20 { let _ = s.tick(FRAME, false) }
+    assert s.actors[0].yaw.x == before
+}
+
+test "the surface stays under the finger" {
+    let s = open(BALL)?
+    s.press(600.0, 330.0)
+    s.move_to(607.0, 330.0)
+    // The point under the finger, in the ball's own frame.
+    let p = s.actors[0].pose()
+    let front = feel.Pose { yaw: 0.0, tilt: -p.tilt, lean: 0.0, x: 0.0, y: 0.0, r: 1.0 }.turn(feel.V3 { x: 0.0, y: 0.0, z: 1.0 })
+    let own = feel.Pose { yaw: -p.yaw, tilt: 0.0, lean: 0.0, x: 0.0, y: 0.0, r: 1.0 }.turn(front)
+    for k in 0..=6 {
+        s.move_to(607.0 + k.to_f32() * 10.0, 330.0)
+        let q = feel.Pose { r: 200.0, ..s.actors[0].pose() }
+        assert std.f32.abs(q.turn(own).x * 200.0 - k.to_f32() * 10.0) < 6.0
+    }
+}
+
+test "a flick goes the way of the hand, and a pause before letting go stops it" {
+    for way in [1.0f32, -1.0] {
+        let s = open(BALL)?
+        drag(mut s, 600.0, 330.0, 600.0 + way * 160.0, 330.0, 8, FRAME)
+        s.release(false)
+        assert s.actors[0].coast * way > 2.0
+    }
+    let s = open(BALL)?
+    drag(mut s, 600.0, 330.0, 760.0, 330.0, 8, FRAME)
+    for _ in 0..8 { let _ = s.tick(FRAME, false) }
+    s.release(false)
+    assert s.actors[0].coast == 0.0
+    // A press taken away by the system throws nothing and chooses nothing.
+    let c = open(BALL)?
+    drag(mut c, 600.0, 330.0, 760.0, 330.0, 8, FRAME)
+    c.release(true)
+    assert c.actors[0].coast == 0.0 && c.picked == .Nothing
+}
+
+test "the same flick lands in the same place at 30, 60 and 120 frames a second" {
+    let ends: Vec<f32> = []
+    for (rate, frames) in [(30.0f32, 6u64), (60.0, 12), (120.0, 24)] {
+        let s = open(BALL)?
+        drag(mut s, 600.0, 330.0, 780.0, 330.0, frames, 1.0 / rate)
+        s.release(false)
+        while s.tick(1.0 / rate, false) {}
+        ends.push(s.actors[0].yaw.x)
+    }
+    assert std.f32.abs(ends[0] - ends[1]) < 0.12
+    assert std.f32.abs(ends[1] - ends[2]) < 0.12
+}
+
+test "a tap chooses, a drag does not, and a tap on nothing lets go" {
+    let s = open(BALL)?
+    s.press(600.0, 330.0)
+    s.release(false)
+    assert s.picked == .Thing(0)
+    s.press(30.0, 30.0)
+    s.release(false)
+    assert s.picked == .Nothing
+    drag(mut s, 600.0, 330.0, 700.0, 330.0, 6, FRAME)
+    s.release(false)
+    assert s.picked == .Nothing
+}
+
+test "a chosen spot always turns to face you, the short way" {
+    let seed: u64 = 5
+    for _ in 0..60 {
+        let around = std.text.fmt_f32_fixed(between(mut seed, 0.0, 360.0), 1)
+        let along = std.text.fmt_f32_fixed(roll(mut seed), 3)
+        let s = open("{\"things\":[{\"id\":\"b\",\"label\":\"B\",\"x\":600,\"y\":330,\"size\":200,\"parts\":[{\"shape\":\"ball\"}],\"spots\":[{\"id\":\"s\",\"label\":\"S\",\"around\":$around,\"along\":$along}]}]}")?
+        s.actors[0].yaw = motion.rest(between(mut seed, -20.0, 20.0))
+        let from = s.actors[0].yaw.x
+        s.choose(.Spot(0, 0))
+        assert std.f32.abs(s.actors[0].yaw.to - from) <= std.f32.PI + 0.001
+        while s.tick(FRAME, false) {}
+        let _ = s.draw()
+        assert s.actors[0].pose().turn(s.actors[0].spots[0].1).z > 0.5
+        assert s.actors[0].spot(0).2
+    }
+}
+
+test "keys reach everything, then let the page have them back" {
+    let s = open(FLOATS)?
+    for want in [feel.Hit.Thing(0), feel.Hit.Thing(1), feel.Hit.Fluid(0)] {
+        assert s.walk(true)
+        assert s.picked == want
+        assert s.nudge(1.0, 0.0) && s.poke()
+    }
+    assert !s.walk(true)
+    assert s.picked == .Nothing && !s.nudge(1.0, 0.0)
+}
+
+test "a pool stands as full as it was asked to" {
+    for fill in ["0.30", "0.50", "0.80"] {
+        let s = open("{\"fluids\":[{\"id\":\"p\",\"label\":\"P\",\"kind\":\"pool\",\"x\":600,\"y\":385,\"wide\":900,\"tall\":420,\"fill\":$fill}]}")?
+        let _ = settle(mut s)
+        let share = (595.0 - s.waters[0].level(600.0, 300.0)) / 420.0
+        assert std.f32.abs(share - std.num.parse_f64(fill)?.to_f32()) < 0.06
+    }
+}
+
+test "light things float, heavy ones lie on the bottom, and both come to rest" {
+    let s = open(FLOATS)?
+    assert settle(mut s) < 12.0
+    let level = s.waters[0].level(550.0, 60.0)
+    assert std.f32.abs(s.actors[0].y.x - level) < 45.0
+    assert s.actors[0].y.x < level + 10.0
+    assert s.actors[1].y.x > 595.0 - 75.0
+    // Carried up and let go, it falls back in.
+    drag(mut s, s.actors[1].x.x, s.actors[1].y.x, 500.0, 150.0, 12, FRAME)
+    assert s.actors[1].y.x < 230.0
+    s.release(false)
+    assert settle(mut s) < 14.0
+    assert s.actors[1].y.x > 595.0 - 75.0
+}
+
+test "tall and flat things stand on the pool's floor, and the water stays in its walls" {
+    for shape in ["\"wide\":0.15,\"deep\":0.15", "\"tall\":0.1"] {
+        let s = open("{\"fluids\":[{\"id\":\"p\",\"label\":\"P\",\"kind\":\"pool\",\"x\":600,\"y\":400,\"wide\":1190,\"tall\":540}],\"things\":[{\"id\":\"t\",\"label\":\"T\",\"x\":100,\"y\":300,\"size\":90,\"grip\":\"carry\",\"weight\":\"heavy\",\"pool\":\"p\",\"parts\":[{\"shape\":\"can\",$shape}]}]}")?
+        assert settle(mut s) < 14.0
+        let low: f32 = 0.0
+        let p = s.actors[0].pose()
+        for v in s.actors[0].sheets[0].at {
+            let at = p.turn(v)
+            low = std.f32.max(low, p.y - at.y * p.r * (1.0 + at.z * 0.07))
+        }
+        assert std.f32.abs(low - 670.0) < 2.0
+        assert !s.waters[0].wet(600.0, 692.0)
+        assert !s.waters[0].wet(-17.0, 600.0)
+        assert s.waters[0].wet(600.0, 630.0)
+    }
+}
+
+test "things dropped on each other come to rest apart" {
+    let s = open(FLOATS.replace("\"weight\":\"heavy\"", "\"weight\":\"light\""))?
+    let _ = settle(mut s)
+    drag(mut s, s.actors[0].x.x, s.actors[0].y.x, s.actors[1].x.x - 8.0, s.actors[1].y.x, 40, FRAME)
+    for _ in 0..12 { let _ = s.tick(FRAME, false) }
+    s.release(false)
+    assert settle(mut s) < 14.0
+    assert std.f32.hypot(s.actors[0].x.x - s.actors[1].x.x, s.actors[0].y.x - s.actors[1].y.x) > 100.0
+}
+
+/// How far the drop's beads are from a point, on average.
+fn spread(s: feel.Stage, x: f32, y: f32) -> f32 {
+    let sum: f32 = 0.0
+    for b in s.waters[0].beads { sum += std.f32.hypot(b.x - x, b.y - y) }
+    sum / s.waters[0].beads.len().to_f32()
+}
+
+test "a press parts a fluid at once, and a hold gathers it" {
+    let s = open(DROP)?
+    let near: u64 = 0
+    for b in s.waters[0].beads { if std.f32.hypot(b.x - 600.0, b.y - 337.0) < 40.0 { near += 1 } }
+    s.press(600.0, 337.0)
+    for _ in 0..6 { let _ = s.tick(FRAME, false) }
+    let left: u64 = 0
+    for b in s.waters[0].beads { if std.f32.hypot(b.x - 600.0, b.y - 337.0) < 40.0 { left += 1 } }
+    assert left * 2 < near
+    s.release(false)
+    let held = open(DROP)?
+    let free = open(DROP)?
+    // Take hold where the drop is, then pull it aside.
+    held.press(600.0, 337.0)
+    for k in 0..90 {
+        held.move_to(600.0 + std.f32.min(k.to_f32() * 6.0, 260.0), 337.0)
+        let _ = held.tick(FRAME, false)
+        let _ = free.tick(FRAME, false)
+    }
+    assert spread(held, 860.0, 337.0) < spread(free, 860.0, 337.0) * 0.75
+}
+
+test "with less motion asked for, things arrive at once and the page can stop" {
+    let s = open(BALL)?
+    s.press(600.0, 330.0)
+    s.release(false)
+    let _ = s.tick(FRAME, true)
+    let _ = s.tick(FRAME, true)
+    assert s.actors[0].lift.x == 1.0 && s.actors[0].squeeze.x == 1.0
+    assert !s.tick(FRAME, true)
+}
+
+/// Why `json` is refused, or nothing.
+fn why(json: str) -> str {
+    try { let _ = feel.read(std.bytes.of_str(json))?; "" } catch { feel.Refused { why } => why }
+}
+
+test "data cannot ask for its own feel, and a refusal says what to change" {
+    assert why(BALL.replace("\"size\":200", "\"size\":200,\"spin\":40")).contains("spin")
+    assert why(BALL.replace("\"size\":200", "\"size\":2000")).contains("b.size is 2000.00; it must be from 30.00 to 260.00")
+    assert why(BALL.replace("\"ball\"", "\"cube\"")).len() > 0
+    assert why(FLOATS.replace("\"pool\":\"p\"", "\"pool\":\"q\"")).contains("names no pool")
+    assert why("{\"things\":[") != ""
+    assert why(BALL) == ""
+}
+
+test "names from an agent cannot become markup" {
+    let s = open(BALL.replace("\"Ball\"", "\"<script>&\\u0001\""))?
+    s.choose(.Thing(0))
+    let _ = s.tick(FRAME, true)
+    let svg = s.draw().to_str()?
+    assert !svg.contains("<script") && svg.contains("&lt;script>&amp;</text>")
+}

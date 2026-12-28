@@ -1,0 +1,49 @@
+{
+  "things": [
+    {
+      "id": "moon", "label": "Moon", "x": 215, "y": 330, "size": 135, "weight": "heavy",
+      "parts": [
+        { "shape": "ball" },
+        { "shape": "ring", "x": 0, "y": 0.42, "z": 0.86, "wide": 0.26, "tall": 0.26, "deep": 0.26, "pitch": 64, "thick": 0.22 },
+        { "shape": "ring", "x": 0.72, "y": -0.3, "z": 0.58, "wide": 0.17, "tall": 0.17, "deep": 0.17, "pitch": 90, "roll": -52, "thick": 0.25 }
+      ],
+      "spots": [
+        { "id": "herschel", "label": "Herschel", "around": 90, "along": 0.64 },
+        { "id": "arthur", "label": "Arthur", "around": 200, "along": 0.42 },
+        { "id": "merlin", "label": "Merlin", "around": 310, "along": 0.3 }
+      ]
+    },
+    {
+      "id": "pump", "label": "Pump P-101", "x": 600, "y": 330, "size": 165,
+      "parts": [
+        { "shape": "lathe", "smooth": true, "profile": [[0, -1.1], [0.55, -1.1], [0.95, -0.95], [1.05, -0.7], [0.95, -0.45], [0.5, -0.3], [0, -0.3]] },
+        { "shape": "can", "y": 0.55, "wide": 0.55, "tall": 0.75, "deep": 0.55, "ink": "red" },
+        { "shape": "can", "y": 1.38, "wide": 0.4, "tall": 0.1, "deep": 0.4 },
+        { "shape": "can", "x": 1.15, "y": -0.7, "wide": 0.28, "tall": 0.4, "deep": 0.28, "roll": 90 },
+        { "shape": "ring", "x": 1.5, "y": -0.7, "wide": 0.32, "tall": 0.32, "deep": 0.32, "roll": 90, "thick": 0.3 },
+        { "shape": "can", "y": -1.2, "wide": 0.95, "tall": 0.08, "deep": 0.95, "sides": 4 }
+      ],
+      "spots": [
+        { "id": "motor", "label": "Motor, 4 kW", "part": 1, "around": 60, "along": 0.6 },
+        { "id": "casing", "label": "Casing", "part": 0, "around": 120, "along": 0.66 },
+        { "id": "outlet", "label": "Outlet, DN 100", "part": 3, "around": 300, "along": 0.3 }
+      ]
+    },
+    {
+      "id": "valve", "label": "Gate valve V-7", "x": 985, "y": 330, "size": 145, "weight": "light",
+      "parts": [
+        { "shape": "can", "wide": 0.42, "tall": 1, "deep": 0.42, "roll": 90 },
+        { "shape": "can", "x": -1, "wide": 0.66, "tall": 0.1, "deep": 0.66, "roll": 90 },
+        { "shape": "can", "x": 1, "wide": 0.66, "tall": 0.1, "deep": 0.66, "roll": 90 },
+        { "shape": "lathe", "y": 0.35, "profile": [[0, 0], [0.42, 0], [0.42, 0.45], [0.5, 0.45], [0.5, 0.58], [0.16, 0.62], [0.1, 1.2], [0, 1.2]] },
+        { "shape": "ring", "y": 1.5, "wide": 0.55, "tall": 0.55, "deep": 0.55, "thick": 0.14, "ink": "red" },
+        { "shape": "can", "y": 1.5, "wide": 0.05, "tall": 0.54, "deep": 0.05, "roll": 90, "ink": "red" },
+        { "shape": "can", "y": 1.5, "wide": 0.05, "tall": 0.54, "deep": 0.05, "pitch": 90, "ink": "red" }
+      ],
+      "spots": [
+        { "id": "wheel", "label": "Handwheel", "part": 4, "around": 80, "along": 0.1 },
+        { "id": "seat", "label": "Seat", "part": 0, "around": 90, "along": 0.5 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+/// The browser's way in. A stage lives behind a handle, and 0 is no stage.
+namespace feel.web
+
+priv fn put(from: [u8], mut out: [u8]) -> u32 {
+    if from.len() <= out.len() { for i in 0..from.len() { out[i] = from[i] } }
+    from.len().to_u32()
+}
+
+/// Why `json` is refused, written to `out`. 0 means it is fine.
+@export("feel_check")
+pub fn feel_check(json: [u8], mut out: [u8]) -> u32 {
+    try { let _ = feel.read(json)?; 0u32 } catch { feel.Refused { why } => put(std.bytes.of_str(why), mut out) }
+}
+
+@export("feel_open")
+pub fn feel_open(json: [u8]) -> u64 {
+    try { std.hot.box_new<feel.Stage>(feel.Stage.new(feel.read(json)?)) } catch { feel.Refused { .. } => 0u64 }
+}
+
+@export("feel_close")
+pub fn feel_close(stage: u64) { let _ = std.hot.try_box_drop<feel.Stage>(stage) }
+
+/// What a point is on: 0 nothing, 1 a thing to turn, 2 a thing to carry, 3 a spot, 4 a fluid.
+priv fn code(s: feel.Stage, h: feel.Hit) -> u32 {
+    match h {
+        .Nothing => 0u32
+        .Thing(i) => if s.actors[i].grip == .Turn { 1u32 } else { 2u32 }
+        .Spot(_, _) => 3u32
+        .Fluid(_) => 4u32
+    }
+}
+
+/// `kind`: 0 what is here, 1 press, 2 move, 3 release, 4 cancel, 5 leave.
+@export("feel_hand")
+pub fn feel_hand(stage: u64, kind: u32, x: f32, y: f32) -> u32 {
+    let .Some(s) = std.hot.try_box_take<feel.Stage>(stage) else { return 0u32 }
+    match kind {
+        1 => s.press(x, y)
+        2 => s.move_to(x, y)
+        3 => s.release(false)
+        4 => s.release(true)
+        5 => s.leave()
+        _ => {}
+    }
+    let on = if kind == 0u32 { s.hit(x, y) } else if s.down { s.held } else { s.over }
+    let n = code(s, on)
+    let _ = std.hot.try_box_put<feel.Stage>(stage, move s)
+    n
+}
+
+/// `kind`: 0 next, 1 last, 2 left, 3 right, 4 up, 5 down, 6 press, 7 let go of what is chosen.
+/// 1 when the key did something.
+@export("feel_key")
+pub fn feel_key(stage: u64, kind: u32) -> u32 {
+    let .Some(s) = std.hot.try_box_take<feel.Stage>(stage) else { return 0u32 }
+    let used = match kind {
+        0 => s.walk(true)
+        1 => s.walk(false)
+        2 => s.nudge(-1.0, 0.0)
+        3 => s.nudge(1.0, 0.0)
+        4 => s.nudge(0.0, -1.0)
+        5 => s.nudge(0.0, 1.0)
+        6 => s.poke()
+        _ => { let had = s.picked != .Nothing; s.choose(.Nothing); had }
+    }
+    let _ = std.hot.try_box_put<feel.Stage>(stage, move s)
+    if used { 1u32 } else { 0u32 }
+}
+
+/// Moves time on. 0 when nothing moves.
+@export("feel_tick")
+pub fn feel_tick(stage: u64, dt: f32, calm: u32) -> u32 {
+    let .Some(s) = std.hot.try_box_take<feel.Stage>(stage) else { return 0u32 }
+    let busy = s.tick(dt, calm != 0u32)
+    let _ = std.hot.try_box_put<feel.Stage>(stage, move s)
+    if busy { 1u32 } else { 0u32 }
+}
+
+/// Writes the stage as SVG, or what is chosen as JSON. Returns the length. If that is more than `out`
+/// holds, nothing is written.
+@export("feel_draw")
+pub fn feel_draw(stage: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<feel.Stage>(stage) else { return 0u32 }
+    let bytes = s.draw()
+    let _ = std.hot.try_box_put<feel.Stage>(stage, move s)
+    put(bytes.view_of(), mut out)
+}
+
+@export("feel_say")
+pub fn feel_say(stage: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<feel.Stage>(stage) else { return 0u32 }
+    let said = s.say()
+    let _ = std.hot.try_box_put<feel.Stage>(stage, move s)
+    put(std.bytes.of_str(said), mut out)
+}

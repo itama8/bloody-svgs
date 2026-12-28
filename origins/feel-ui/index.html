@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feel: app controls</title>
+<!-- An exploration. The liquid is a crowd of dots. Each control shapes a volume, every dot owns a share of it and is steered there,
+     and dots push off their neighbours. So they pack neatly at rest and pour when moved. Churning means working. Open the file, no build. -->
+<style>
+:root {
+	--ink: var(--foreground, #253443); --quiet: var(--muted-foreground, #5d6b78); --paper: var(--card, #fff); --rule: var(--border, #dde2e4);
+	--drop: #995c44; --deep: #7f4531; --on: #fff4eb; --ask: #cf9a2c; --ask-ink: #875c00; --on-ask: #2a1c05; --well: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+@media (prefers-color-scheme: dark) { :root {
+	--ink: var(--foreground, #e8ebee); --quiet: var(--muted-foreground, #98a3ad); --paper: var(--card, #1b2026); --rule: var(--border, #323a42);
+	--drop: #995c44; --deep: #7f4531; --ask: #dca93f; --ask-ink: #dca93f; } }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font: 15px/1.45 var(--font-sans, system-ui, sans-serif); -webkit-tap-highlight-color: transparent; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 28px; max-width: 900px; margin: auto; }
+section { min-width: 0; display: flex; flex-direction: column; }
+.all { grid-column: 1 / -1; }
+h2 { margin: 0; font-size: 15px; font-weight: 600; }
+section > p { margin: 2px 0 14px; color: var(--quiet); font-size: 14px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--drop); outline-offset: 3px; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.wet { position: absolute; inset: 0; pointer-events: none; color: var(--on); clip-path: path("M0,0"); text-shadow: 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 5px var(--deep); }
+.wet svg.i, .petal[data-on="true"] svg.i { filter: drop-shadow(0 0 1px var(--deep)) drop-shadow(0 0 1.5px var(--deep)); }
+.dry { position: absolute; inset: 0; pointer-events: none; }
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.nav { overflow: clip; position: relative; display: flex; width: max-content; max-width: 100%; padding: 6px; margin: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 24px; box-shadow: 0 5px 22px #3a2e280f; cursor: pointer; }
+.nav > button, .nav > div > span { position: relative; display: grid; justify-items: center; gap: 2px; width: 84px; padding: 8px 0 7px; font-size: 12px; border-radius: 18px; }
+.nav > div { display: flex; padding: 6px; }
+.nav > button, .list button { color: transparent; }
+.nav.words > button, .nav.words > div > span { width: auto; padding: 7px 13px; font-size: 14px; }
+.nav > button { outline-offset: -4px; }
+.nav i { position: absolute; top: 6px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 9px; background: var(--ask); box-shadow: 0 0 0 2px var(--paper); }
+
+.menu { position: relative; z-index: 2; height: 44px; }
+.shade { position: absolute; left: 0; top: 0; width: 230px; filter: drop-shadow(0 1px 1px #3a2e281c) drop-shadow(0 8px 18px #3a2e2820); }
+.panel { position: relative; height: 296px; background: var(--paper); }
+.opener { position: absolute; left: 0; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; height: 44px; width: 104px; justify-content: center; border-radius: 22px; font-weight: 550; }
+.list { position: absolute; inset: 0; padding: 8px; }
+.list button, .list > div > span { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 14px; text-align: left; outline-offset: -2px; }
+.list kbd { margin-left: auto; font: 12px var(--font-mono, ui-monospace, monospace); opacity: .65; }
+.list > div { padding: 8px; }
+
+.spot { position: relative; height: 304px; border-radius: 18px; cursor: crosshair; background: radial-gradient(color-mix(in srgb, var(--ink) 24%, transparent) 1px, transparent 1.3px) 0 0 / 22px 22px; overflow: hidden; }
+.petal { position: absolute; left: -32px; top: -32px; display: grid; place-content: center; justify-items: center; gap: 1px; width: 64px; height: 64px; border-radius: 50%; font-size: 12px; will-change: transform; }
+.petal[data-on="true"] { color: var(--on); text-shadow: 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 4px var(--deep); }
+.spot output { position: absolute; left: 14px; bottom: 10px; color: var(--quiet); font-size: 14px; pointer-events: none; }
+
+.tune { display: grid; grid-template-columns: 1fr auto auto; gap: 28px; align-items: center; }
+.slider { position: relative; height: 56px; border-radius: 18px; background: var(--well); overflow: hidden; cursor: ew-resize; }
+.slider > div { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.slider b { font-weight: 550; font-variant-numeric: tabular-nums; }
+.knob { position: relative; width: 176px; text-align: center; border-radius: 50%; cursor: grab; }
+.knob:active { cursor: grabbing; }
+.knob .ink { inset: auto; left: 16.3%; top: 15%; width: 67.4%; height: auto; aspect-ratio: 1; border-radius: 50%; }
+.knob svg { position: relative; display: block; width: 100%; overflow: visible; }
+.knob text { fill: var(--ink); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.reset { align-self: start; margin-top: 12px; color: var(--quiet); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+
+.row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+.row + .row { border-top: 1px solid var(--rule); }
+.row { padding-right: 9px; }
+.switch { position: relative; width: 72px; height: 40px; border-radius: 20px; }
+.switch .ink { inset: 0 auto auto -12px; width: 96px; height: 40px; }
+.switch svg { position: absolute; inset: 0; display: block; width: 72px; height: 40px; overflow: visible; }
+
+.job { position: relative; margin: 0 0 14px; padding: 0; list-style: none; }
+.job li { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 12px 0 40px; border-radius: 10px; }
+.job small { font-size: 13px; color: var(--quiet); }
+.job li[data-s="wait"] { color: var(--quiet); }
+.job li[data-s="ask"] small { color: var(--ask-ink); font-weight: 600; }
+.job > svg { position: absolute; left: 0; top: 0; width: 40px; height: 100%; pointer-events: none; overflow: visible; }
+.go { position: relative; width: 100%; height: 52px; border-radius: 18px; background: var(--well); font-weight: 550; overflow: hidden; }
+.go[data-s="stopped"] { --deep: #57504a; }
+.go > div { display: grid; place-items: center; }
+.cancel { align-self: start; margin-top: 10px; color: var(--quiet); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.cancel[hidden] { display: block; visibility: hidden; }
+.mark { position: relative; display: grid; place-items: center; flex: 1; min-height: 178px; }
+.mark > div { position: relative; width: 180px; height: 180px; isolation: isolate; cursor: grab; }
+.job > .ink { inset: 0 auto auto 0; width: 40px; height: 100%; }
+.mark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@media (max-width: 620px) {
+	main { grid-template-columns: minmax(0, 1fr); }
+	.nav:not(.words) { width: 100%; } .nav:not(.words) > button, .nav:not(.words) > div > span { width: 20%; }
+	.nav.words > button, .nav.words > div > span { padding: 7px 9px; }
+	.tune { grid-template-columns: 1fr 1fr; justify-items: center; gap: 22px 8px; } .slider { grid-column: 1 / -1; width: 100%; } .knob { width: 150px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="canvas" viewBox="0 0 24 24"><rect x="3.5" y="4" width="10" height="8" rx="2"/><rect x="11" y="14" width="9.500" height="6" rx="2"/><path d="M8 12v3.500a2 2 0 0 0 2 2h1"/></symbol>
+<symbol id="files" viewBox="0 0 24 24"><path d="M3.500 7a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M5.500 5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.500 3.500V17h-2a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M4 7l1.800 1.800L9 5.500M4 16l1.800 1.800L9 14.500M12.500 7.500H20M12.500 16.500H20"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8.500" r="3.300"/><path d="M3 19c.5-3.500 3-5 6-5s5.500 1.500 6 5M15.500 5.500a3.300 3.300 0 0 1 0 6M17.500 14.500c2 .6 3.200 2 3.500 4.500"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM14 20v-4a2 2 0 0 1 2-2h4"/></symbol>
+<symbol id="table" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M3.500 10h17M9.500 10v9"/></symbol>
+<symbol id="picture" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M4 16.500l4.500-4.500 4 4 2.500-2.500 5 4.500"/><circle cx="15.500" cy="9.300" r="1.200"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/></symbol>
+<symbol id="draw" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.5.500a2.100 2.100 0 0 1 0 3L8.500 19z"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+<main>
+<section class="all"><h2>Navigation</h2><p>Tap a place, or drag along it and let go.</p><nav class="nav hold" id="nav" aria-label="Places"></nav></section>
+
+<section><h2>Menu</h2><p>Click it, or press, slide and let go in one move.</p><div class="menu" id="menu"></div></section>
+<section><h2>Menu at a spot</h2><p>Press anywhere, push toward one, let go.</p><div class="spot hold" id="spot" tabindex="0" role="button" aria-label="Canvas. Enter opens a menu, arrows choose."></div></section>
+
+<section class="all"><h2>Slider and knobs</h2><p>These three tune the whole page: how fast, how wild inside, how firm outside.</p><div class="tune"><div class="slider hold" id="pace"></div><div class="knob hold" id="chaos"></div><div class="knob hold" id="give"></div></div><button class="reset" id="reset">Put the feel back</button></section>
+
+<section><h2>Loading, as the work itself</h2><p>Start it. Press again to stop, or cancel to drain it.</p><ol class="job" id="job"></ol><button class="go" id="go"></button><button class="cancel" id="cancel" hidden>Cancel</button></section>
+<section><h2>One mark, four states</h2><p>For when there is no work to show. Give it a poke.</p><div class="mark" id="mark" role="img"></div><div class="nav words hold" id="states" role="group" aria-label="State"></div></section>
+
+<section class="all"><h2>Switches</h2><p>Tap, or drag it across.</p><div id="switches"></div></section>
+</main>
+<script type="module">
+// ---- Feel: every number that decides how something responds ----
+const START = { pace: 60, chaos: 55, give: 1 };
+const feel = { speed: 1, chaos: 0.55, bounce: 0.1, runny: 0.3 };
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const QUICK = 0.2, SLOW = 0.42, OPEN = 0.36, SLOP = 6;
+/** Seconds for the turmoil inside to fall to a third. */
+const SETTLE = 0.62;
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const $ = (id) => document.getElementById(id);
+const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#${name}"/></svg>`;
+const f = (v) => v.toFixed(2);
+
+/** A value that has a speed, so it can be caught and sent elsewhere without a jump. */
+class Spring {
+	constructor(x, time = SLOW, bounce = 0.5) { Object.assign(this, { x, v: 0, to: x, time, bounce }); }
+	set(x) { this.x = this.to = x; this.v = 0; }
+	step(dt) {
+		if (calm.matches) { this.set(this.to); return false; }
+		const w = (6.283 * feel.speed) / this.time;
+		const damp = 2 * w * (1 - clamp(this.bounce * feel.bounce * 2, 0, 0.85));
+		for (let left = dt; left > 0; left -= 1 / 240) {
+			const h = Math.min(left, 1 / 240);
+			this.v += (w * w * (this.to - this.x) - damp * this.v) * h;
+			this.x += this.v * h;
+		}
+		if (Math.abs(this.to - this.x) < 0.002 && Math.abs(this.v) < 0.02) { this.set(this.to); return false; }
+		return true;
+	}
+}
+/** One clock for the page. A part is drawn only while `frame` says it is busy. */
+const awake = new Set();
+let clock = 0, last = 0;
+function tick(now) {
+	const dt = last ? clamp((now - last) / 1000, 0, 0.05) : 1 / 60;
+	last = now;
+	for (const part of [...awake]) if (!part(dt)) awake.delete(part);
+	clock = awake.size ? requestAnimationFrame(tick) : 0;
+}
+function wake(part) {
+	awake.add(part);
+	if (!clock) { last = 0; clock = requestAnimationFrame(tick); }
+}
+/** The hand: from, how far, how fast. A pause before letting go forgets the speed. */
+function hand(el, { down, move, up }) {
+	let at;
+	el.addEventListener("pointerdown", (e) => {
+		if (at || e.button) return;
+		at = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: e.timeStamp, dragged: false, target: e.target };
+		if (down(at, e) === false) { at = undefined; return; }
+		el.setPointerCapture(e.pointerId);
+	});
+	el.addEventListener("pointermove", (e) => {
+		if (e.pointerId !== at?.id) return;
+		const dt = Math.max(1, e.timeStamp - at.t), mix = 1 - Math.exp(-dt / 32);
+		at.vx += (((e.clientX - at.x) / dt) * 1000 - at.vx) * mix;
+		at.vy += (((e.clientY - at.y) / dt) * 1000 - at.vy) * mix;
+		Object.assign(at, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+		at.dragged ||= Math.hypot(at.x - at.x0, at.y - at.y0) > SLOP;
+		move?.(at, e);
+	});
+	const end = (cancelled) => (e) => {
+		if (e.pointerId !== at?.id) return;
+		const was = at;
+		at = undefined;
+		const fade = Math.exp(-(e.timeStamp - was.t) / 32);
+		was.vx *= fade; was.vy *= fade;
+		up?.(was, cancelled, e);
+	};
+	el.addEventListener("pointerup", end(false));
+	el.addEventListener("pointercancel", end(true));
+	el.addEventListener("lostpointercapture", end(true));
+}
+
+/** Three tones a liquid's dots take: deep, still, and catching the light when they move. */
+const TONES = { clay: ["#8b4f39", "#9c5e45", "#c58d69"], gold: ["#c08a20", "#d3a03a", "#edc878"], grey: ["#6d645d", "#80766e", "#9a9088"] };
+/** Space between dots, and how big one is. Big enough to jostle: that slight clunkiness is the character, so do not refine it away. */
+const GAP = 5, DOT = 2.15, ROOM = GAP * GAP * 0.866;
+const rgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+/** The shades between a liquid's three tones. Dots of one shade are drawn in one go, so a thousand dots cost a dozen fills. */
+const STEPS = 12, SHADES = Object.fromEntries(Object.entries(TONES).map(([name, tones]) => [name, Array.from({ length: STEPS }, (_, i) => {
+	const at = (i / (STEPS - 1)) * 2, k = Math.min(1, Math.floor(at)), a = rgb(tones[k]), b = rgb(tones[k + 1]);
+	return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * (at - k))).join(" ")})`;
+})]));
+
+/** Three layers of shade, deep at the bottom and pale on top, with waves where they meet. `share` is how far up a dot lies. */
+function layers(share, along, t) {
+	const q = share + 0.08 * Math.sin(along * 0.05 + t * 2.1) + 0.05 * Math.sin(along * 0.023 - t * 1.4), over = (at) => clamp((q - at) / 0.07, 0, 1);
+	return 0.08 + 0.38 * over(0.36) + 0.46 * over(0.74);
+}
+/** Where each dot belongs in a volume, given as a row of heights. Dot `i` always owns the same share of the volume, so when the
+    volume moves its dots travel with it, and the shares are spread so that any number of dots covers the volume evenly. */
+class Volume {
+	/** `put(along, up)` says where a point is on the page. A dot is born where `from` says, or on the floor below its place. */
+	constructor(put, from) { this.put = put; this.from = from; this.sum = new Float32Array(1); this.h = this.sum; this.long = 0; this.count = 0; this.t = 0; this.extra = []; }
+	set(long, n, height, count) {
+		if (this.h.length !== n) { this.h = new Float32Array(n); this.sum = new Float32Array(n); }
+		this.long = long;
+		for (let k = 0; k < n; k++) { const v = height(k); this.h[k] = v > 2 ? v : 0; this.sum[k] = k ? this.sum[k - 1] + (this.h[k - 1] + this.h[k]) / 2 : 0; }
+		this.count = this.area ? (count ?? this.area / ROOM) : 0;
+		return this;
+	}
+	get area() { return (this.sum[this.sum.length - 1] * this.long) / (this.sum.length - 1); }
+	place(i, floor) {
+		const { sum, h } = this, last = sum.length - 1, m = ((0.5 + i * 0.7548776662) % 1) * sum[last];
+		let a = 0, b = last;
+		while (b - a > 1) { const c = (a + b) >> 1; if (sum[c] <= m) a = c; else b = c; }
+		const k = clamp((m - sum[a]) / (sum[b] - sum[a] || 1), 0, 1), high = h[a] + (h[b] - h[a]) * k;
+		const along = ((a + k) / last) * this.long, share = (0.5 + i * 0.569840291) % 1, at = this.put(along, floor ? 0 : 1.5 + share * Math.max(0, high - 3), high);
+		at[2] = layers(share, along, this.t);
+		return at;
+	}
+}
+
+/** A liquid made of dots. */
+class Dots {
+	/** `words` are the places with text on them, as `[x, y, half width, half height]`. There the dots draw closer and deepen, so it can be read. */
+	constructor(box, before = box.firstChild) {
+		Object.assign(this, { tone: "clay", e: 0, flow: 0, t: 7, frozen: false, n: 0, gap: GAP, words: [], rest: false, volume: undefined });
+		this.grow(256);
+		this.canvas = document.createElement("canvas");
+		this.canvas.className = "ink";
+		this.canvas.setAttribute("aria-hidden", "true");
+		box.insertBefore(this.canvas, before);
+		this.pen = this.canvas.getContext("2d");
+		new ResizeObserver(() => this.draw()).observe(this.canvas);
+	}
+	grow(room) {
+		for (const k of ["x", "y", "vx", "vy", "r", "lit", "shade", "tx", "ty", "tvx", "tvy", "ax", "ay"]) { const was = this[k]; this[k] = new Float32Array(room); if (was) this[k].set(was); }
+		this.next = new Int32Array(room); this.room = room;
+	}
+	/** Stirs it up, by 0 to 1. */
+	stir(e) { this.e = Math.min(1, Math.max(this.e, e)); }
+	/** Pushes the dots away from a point. */
+	press(x, y, e = 0.3) {
+		this.stir(e);
+		for (let i = 0; i < this.n; i++) { const dx = this.x[i] - x, dy = this.y[i] - y, far = Math.hypot(dx, dy) + 1, kick = 520 * e * Math.exp(-far / 26); this.vx[i] += (dx / far) * kick; this.vy[i] += (dy / far) * kick; }
+	}
+	step(dt, volume = this.volume) {
+		this.volume = volume;
+		if (this.frozen) { this.draw(); return false; }
+		if (calm.matches) { this.e = 0; this.aim(true); for (let k = 0; k < 40; k++) this.push(1 / 120); this.draw(); return false; }
+		dt *= feel.speed;
+		this.e = this.flow + (this.e - this.flow) * Math.exp(-dt / (this.e < this.flow ? 0.3 : SETTLE));
+		if (this.e < 0.01 && !this.flow) this.e = 0;
+		this.t += dt * (0.25 + this.e);
+		this.aim(false, dt);
+		const parts = Math.ceil(dt * 120);
+		let fast = 0;
+		for (let k = 0; k < parts; k++) fast = this.push(dt / parts);
+		this.draw();
+		return this.e > 0 || fast > 9 || !parts;
+	}
+	/** Finds every dot's place, and brings dots in or lets them go as the volume changes. */
+	aim(now, dt = 0) {
+		const { volume } = this, had = this.want ?? 0;
+		volume.t = this.t;
+		const want = Math.max(0, Math.round(volume.count));
+		if (want > this.room) this.grow(want * 2);
+		for (let i = this.n; i < want; i++) { const [x, y] = volume.from && !now ? volume.from(i) : volume.place(i, !now); this.x[i] = x; this.y[i] = y; this.vx[i] = this.vy[i] = 0; this.r[i] = 0; }
+		this.n = Math.max(this.n, want); this.want = want;
+		for (let i = 0; i < want; i++) { const [x, y, shade = 0.4] = volume.place(i); 
+			// A dot keeps up with its place instead of chasing it. A place that jumps is not followed at a jump's speed.
+			const fresh = i >= had || now || !dt, top = 1100;
+			this.tvx[i] = fresh ? 0 : clamp((x - this.tx[i]) / dt, -top, top); this.tvy[i] = fresh ? 0 : clamp((y - this.ty[i]) / dt, -top, top);
+			this.tx[i] = x; this.ty[i] = y; this.shade[i] = shade; if (now) { this.x[i] = x; this.y[i] = y; } }
+		while (this.n > want && this.r[this.n - 1] < 0.15) this.n--;
+	}
+	/** One small step: each dot is steered to its place, carried by the stir, and pushed off its neighbours. Gives the fastest speed, squared. */
+	push(h) {
+		const { x, y, vx, vy, ax, ay, tx, ty, tvx, tvy, r, lit, n, next, volume, gap } = this;
+		this.crowd();
+		const wild = feel.chaos, flow = 3600 * this.e * (0.25 + wild), t = this.t, ease = 1 - Math.exp(-h * 20), still = this.e === 0;
+		let fast = 0;
+		for (let i = 0; i < n; i++) {
+			const odd = (i * 0.618034) % 1;
+			let fx, fy;
+			if (volume.force) [fx, fy] = volume.force(i, this);
+			else if (i < this.want) {
+				// No two dots answer quite alike. That is the chaos.
+				const k = 850 * (1 + wild * 1.3 * (odd - 0.5)), c = 1.5 * Math.sqrt(k);
+				fx = k * (tx[i] - x[i]) - c * (vx[i] - tvx[i]); fy = k * (ty[i] - y[i]) - c * (vy[i] - tvy[i]);
+			} else { fx = -6 * vx[i]; fy = -6 * vy[i]; }
+			if (!still) {
+				const u = x[i] * 0.075, v = y[i] * 0.095;
+				fx += flow * (Math.sin(v * 1.7 + t * 4.1) + 0.7 * Math.sin(u + v * 2.3 - t * 6.3)); fy += flow * 0.8 * (Math.cos(u * 1.4 - t * 4.7) + 0.7 * Math.sin(u * 2.1 + v + t * 5.6));
+			}
+			vx[i] += (fx + ax[i]) * h; vy[i] += (fy + ay[i]) * h;
+			x[i] += vx[i] * h; y[i] += vy[i] * h;
+			const speed = vx[i] * vx[i] + vy[i] * vy[i];
+			let press = 0;
+			for (const [wx, wy, ww, wh] of this.words) press = Math.max(press, 1 - Math.hypot(Math.max(0, Math.abs(x[i] - wx) - ww + 4), Math.max(0, Math.abs(y[i] - wy) - wh + 4)) / 17);
+			const size = i < this.want ? (DOT + press * press * 1.15) * Math.min(1.1, gap / GAP) : 0, light = (volume.light ? volume.light(x[i], y[i]) : this.shade[i]) * (1 - 0.85 * press) + Math.min(0.45, Math.sqrt(speed) / 520) * (1 - 0.6 * press);
+			if (Math.abs(size - r[i]) > 0.05) fast = Math.max(fast, 10);
+			r[i] += (size - r[i]) * ease; lit[i] += (Math.min(1, light) - lit[i]) * ease;
+			fast = Math.max(fast, speed);
+		}
+		return fast;
+	}
+	/** Sorts dots into cells one gap wide, so each looks only at the few around it. */
+	crowd() {
+		const { x, y, vx, vy, ax, ay, n, next, r } = this, gap = this.gap * 1.04, wide = Math.ceil(this.canvas.clientWidth / gap) + 5, high = Math.ceil(this.canvas.clientHeight / gap) + 5;
+		if (this.cells?.length !== wide * high) this.cells = new Int32Array(wide * high);
+		const cells = this.cells.fill(-1);
+		for (let i = 0; i < n; i++) {
+			ax[i] = ay[i] = 0;
+			const cx = clamp(Math.floor(x[i] / gap) + 2, 1, wide - 2), cy = clamp(Math.floor(y[i] / gap) + 2, 1, high - 2);
+			for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) for (let j = cells[(cy + b) * wide + cx + a]; j >= 0; j = next[j]) {
+				const dx = x[i] - x[j], dy = y[i] - y[j], d2 = dx * dx + dy * dy;
+				if (d2 >= gap * gap) continue;
+				const d = Math.sqrt(d2) + 0.01, by = (4200 * (gap - d)) / d, rub = 5, px = by * dx - rub * (vx[i] - vx[j]), py = by * dy - rub * (vy[i] - vy[j]);
+				ax[i] += px; ay[i] += py; ax[j] -= px; ay[j] -= py;
+			}
+			const cell = cy * wide + cx; next[i] = cells[cell]; cells[cell] = i;
+		}
+	}
+	draw() {
+		const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+		if (!w || !h) return;
+		if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+		const { pen, x, y, r, lit } = this, paths = Array.from({ length: STEPS }, () => new Path2D());
+		const add = (path, x, y, r) => { path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); };
+		for (let i = 0; i < this.n; i++) if (r[i] > 0.15) add(paths[Math.round(clamp(lit[i], 0, 1) * (STEPS - 1))], x[i], y[i], r[i]);
+		for (const [x, y, r] of this.volume?.extra ?? []) add(paths[7], x, y, r);
+		pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, w, h); pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+		// Deep shades last, so they close up behind words.
+		for (let i = STEPS - 1; i >= 0; i--) { pen.fillStyle = SHADES[this.tone][i]; pen.fill(paths[i]); }
+	}
+}
+/** Text is written twice, dark where it is dry and light where it is wet. */
+function part(dry, wet, path) { wet.style.clipPath = `path("${path}")`; dry.style.clipPath = `path(evenodd, "M-50,-50H3000V900H-50Z${path}")`; }
+/** Where the letters are in a layer of text, for `Dots.words`. */
+function wordsIn(layer, pad = 0) {
+	const b = layer.getBoundingClientRect(), k = b.width / layer.offsetWidth || 1, range = document.createRange();
+	range.selectNodeContents(layer);
+	const found = [], walk = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+	const add = (q) => q.width && found.push([(q.left + q.width / 2 - b.left) / k, (q.top + q.height / 2 - b.top) / k, q.width / 2 / k + pad, Math.max(0, q.height / 2 / k - 4) + pad]);
+	while (walk.nextNode()) { range.selectNodeContents(walk.currentNode); add(range.getBoundingClientRect()); }
+	for (const it of layer.querySelectorAll("svg")) add(it.getBoundingClientRect());
+	return found;
+}
+/** The two round ends and the neck of a drop lying along a line, as a volume. Gives half its width at `x`. */
+function lobes(x, long, r0, r1, neck) {
+	const a = Math.sqrt(Math.max(0, r0 * r0 - x * x)), b = Math.sqrt(Math.max(0, r1 * r1 - (x - long) ** 2));
+	return Math.max(a, b, x > 0 && x < long ? neck : 0);
+}
+/** A drop lying along a line: round ends of radius `a` and `b`, thin in the middle when pulled long. */
+function dropPath(from, to, a, b, mid, put) {
+	const p = (x, y) => put(x, y).map(f).join(",");
+	const l = from + a, r = to - b, m = (l + r) / 2, k = (r - l) * 0.24;
+	return `M${p(l, -a)}C${p(l + k, -a)} ${p(m - k, -mid)} ${p(m, -mid)}C${p(m + k, -mid)} ${p(r - k, -b)} ${p(r, -b)}${bow(r, b, 1)}C${p(r - k, b)} ${p(m + k, mid)} ${p(m, mid)}C${p(m - k, mid)} ${p(l + k, a)} ${p(l, a)}${bow(l, a, -1)}Z`;
+	function bow(x, r, way) {
+		const k = 0.5523 * r;
+		return `C${p(x + way * k, -way * r)} ${p(x + way * r, -way * k)} ${p(x + way * r, 0)}C${p(x + way * r, way * k)} ${p(x + way * k, way * r)} ${p(x, way * r)}`;
+	}
+}
+/** The drop that marks a place. The end in front runs ahead and the other follows. */
+class Drop {
+	constructor() { this.a = new Spring(0); this.b = new Spring(0); this.press = new Spring(0, 0.25, 1); }
+	put(a, b) { this.a.set(a); this.b.set(b); }
+	go(a, b) {
+		const right = a + b > this.a.to + this.b.to;
+		const lag = QUICK + 0.26 * feel.runny;
+		if (a !== this.a.to || b !== this.b.to) { this.a.time = right ? lag : QUICK; this.b.time = right ? QUICK : lag; }
+		this.a.to = a; this.b.to = b;
+	}
+	step(dt) { return [this.a.step(dt), this.b.step(dt), this.press.step(dt)].some(Boolean); }
+	/** How hard it is moving, from 0 to 1. */
+	get rush() { return clamp(Math.abs(this.a.v + this.b.v) / 2200, 0, 1); }
+	path(half, rest, put) {
+		const inset = this.press.x * 3;
+		const a = this.a.x + inset, b = Math.max(this.b.x - inset, a + half * 0.7);
+		const thin = clamp(rest / (b - a), 0.2, 1);
+		const r = Math.min((half - inset) * thin ** 0.3, (b - a) / 2);
+		return dropPath(a, b, r, r, r * Math.min(1, thin ** 0.8), put);
+	}
+}
+
+/** A smooth line through points, given as `[x, y]`. */
+function through(points) {
+	let d = `L${points[0].map(f)}`;
+	for (let i = 1; i < points.length - 1; i++) { const [x, y] = points[i], [u, w] = points[i + 1]; d += `Q${f(x)},${f(y)} ${f((x + u) / 2)},${f((y + w) / 2)}`; }
+	return `${d}L${points.at(-1).map(f)}`;
+}
+/** Liquid lying along a floor, which swells up under one place. To move it sinks, runs along the floor and rises again. */
+class Swell {
+	/** A higher `crisp` gives squarer shoulders. */
+	constructor(crisp = 6) { this.crisp = crisp; this.n = 110; this.h = new Float32Array(this.n); this.v = new Float32Array(this.n); this.c = new Spring(0, 0.34, 0.3); this.half = 20; this.long = 100; this.held = false; this.up = 1; }
+	/** `long` is the floor's length. */
+	size(long) { this.long = long; }
+	shape(x, still) {
+		const gap = clamp(Math.abs(this.c.to - this.c.x) / (this.half * 2.2), 0, 1), run = still ? 0 : this.held ? 0.12 : gap;
+		// It trails behind as it runs, and its shoulders soften.
+		const by = x - this.c.x, behind = by * this.c.v < 0, reach = this.half * (1 + run * (behind ? 0.95 : 0.25));
+		const high = this.up * (1 - 0.62 * run), slope = high / (1 + Math.abs(by / reach) ** (this.crisp + (3.5 - this.crisp) * run));
+		// Next to an end wall it leans on the wall, and leaves no sliver of a gap.
+		const room = by > 0 ? this.long - this.c.x : this.c.x, wall = clamp((this.half * 1.35 - room) / (this.half * 0.15), 0, 1) * (1 - run);
+		return slope + (high - slope) * wall;
+	}
+	put(at, half) { this.half = half; this.c.set(at); this.h.forEach((_, i) => { this.h[i] = this.shape((i / (this.n - 1)) * this.long, true); this.v[i] = 0; }); }
+	go(at, half) { this.half = half; this.c.to = at; }
+	/** Pushes the surface at a point. */
+	poke(at, by) { for (let i = 0; i < this.n; i++) this.v[i] += by * Math.exp(-((((i / (this.n - 1)) * this.long - at) / (this.half * 0.55)) ** 2)); }
+	get rush() { return clamp(Math.abs(this.c.v) / 1100, 0, 1); }
+	step(dt) {
+		this.c.time = this.held ? 0.13 : 0.34;
+		let busy = this.c.step(dt);
+		if (calm.matches) { this.put(this.c.x, this.half); return false; }
+		const to = this.h.map((_, i) => this.shape((i / (this.n - 1)) * this.long, false)), soft = 0.55 + 0.45 * Math.min(1, 1 / (0.4 + feel.runny * 2));
+		for (let left = dt * feel.speed; left > 0; left -= 1 / 240) {
+			const s = Math.min(left, 1 / 240), was = this.h.slice();
+			for (let i = 0; i < this.n; i++) {
+				const near = (was[Math.max(0, i - 1)] + was[Math.min(this.n - 1, i + 1)]) / 2 - was[i];
+				this.v[i] += (1500 * soft * (to[i] - was[i]) + 5200 * near - 40 * soft * this.v[i]) * s;
+				this.h[i] = Math.max(-0.02, this.h[i] + this.v[i] * s);
+			}
+		}
+		// Its own pull keeps it a little off the shape asked for, so rest means still, not "arrived".
+		for (let i = 1; i < this.n - 1 && !busy; i++) busy = Math.abs(this.v[i]) > 0.012 || Math.abs(1500 * soft * (to[i] - this.h[i]) + 5200 * ((this.h[i - 1] + this.h[i + 1]) / 2 - this.h[i])) > 3;
+		return busy;
+	}
+	/** How much of it there is once it has come to rest, as heights added up. Its dots neither come nor go on the way. */
+	get rest() { const { x, to } = this.c; this.c.x = to; let sum = 0; for (let i = 0; i < this.n; i++) sum += this.shape((i / (this.n - 1)) * this.long, true); this.c.x = x; return sum; }
+	fill(volume, high) { return volume.set(this.long, this.n, (i) => this.h[i] * high, (this.rest * high * this.long) / this.n / ROOM); }
+	/** `put(along, up)` says where a point is on the page. */
+	path(put) {
+		const points = Array.from(this.h, (h, i) => put((i / (this.n - 1)) * this.long, h));
+		return `M${put(0, -0.1).map(f)}${through(points)}L${put(this.long, -0.1).map(f)}Z`;
+	}
+}
+/** Liquid in a tank, as a row of heights from 0 to 1. It jets up from under a point, or drains away through one. */
+class Tank {
+	constructor(level, { n = 25, wide = 72, high = 40, jet = 13, narrow = 0.13, empty = 0.5 } = {}) {
+		Object.assign(this, { n, wide, high, jet, narrow, empty, level, age: 9, t: 0, from: 0.5, begun: 1, beads: [], waves: 0 });
+		this.h = Array.from({ length: n }, () => level); this.v = this.h.map(() => 0);
+	}
+	/** Shoots up from under `from`, and comes to stand at `level`. */
+	fill(level, from) {
+		this.level = level; this.age = 0; this.from = from;
+		this.h.forEach((_, i) => (this.v[i] += this.jet * Math.exp(-(((i / (this.n - 1) - from) / this.narrow) ** 2))));
+		// Always the same few drops, thrown to either side.
+		const k = Math.sqrt(this.high / 40);
+		this.beads = [[-34, 172, 2.6], [22, 205, 2], [48, 150, 2.9], [-14, 226, 1.6], [74, 176, 1.9]].map(([vx, vy, r]) => ({ x: from * this.wide, y: this.high - 4, vx: vx * (from > 0.5 ? -1 : 1) * k, vy: -vy * k, r }));
+	}
+	drain(from) { this.begun = clamp(this.h.reduce((a, b) => a + b, 0) / this.n, 0, 1); this.level = -0.12; this.age = 0; this.from = from; this.waves = 0; }
+	step(dt) {
+		const last = this.n - 1, out = this.level < 0;
+		if (calm.matches) { this.h.fill(this.level); this.v.fill(0); this.beads = []; return false; }
+		dt *= feel.speed;
+		this.age += dt; this.t += dt;
+		let busy = this.age < this.empty + 0.25 || this.waves > 0;
+		for (let left = dt; left > 0; left -= 1 / 240) {
+			const s = Math.min(left, 1 / 240), was = [...this.h];
+			for (let i = 0; i <= last; i++) {
+				const away = Math.abs(i / last - this.from);
+				let to, pull, drag;
+				if (out) {
+					// Fast at first and slower as it empties, with a dip over the hole.
+					const gone = clamp(this.age / this.empty, 0, 1);
+					to = (this.begun + 0.12) * (1 - gone) ** 1.7 - 0.12 - 0.5 * this.begun * Math.sin(Math.PI * gone) * Math.exp(-((away / (this.narrow * 1.5)) ** 2)); pull = 900; drag = 46;
+				} else {
+					const here = this.age > away * 0.2;
+					to = here ? this.level + this.waves * (Math.sin(i * 0.33 - this.t * 7) + 0.6 * Math.sin(i * 0.21 + this.t * 4.6)) : was[i]; pull = here ? 210 : 0; drag = 17;
+				}
+				const near = (was[Math.max(0, i - 1)] + was[Math.min(last, i + 1)]) / 2 - was[i];
+				this.v[i] += (pull * (to - was[i]) + 900 * near - drag * this.v[i]) * s;
+				this.h[i] += this.v[i] * s;
+				if (Math.abs(to - this.h[i]) > 0.01 || Math.abs(this.v[i]) > 0.05) busy = true;
+			}
+		}
+		for (const b of this.beads) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 900 * dt; }
+		this.beads = this.beads.filter((b) => b.y < this.high + 8);
+		return busy || this.beads.length > 0;
+	}
+	/** The surface, `lift` higher and `ahead` columns along, from `x0` to `x1`. */
+	path(x0, x1, lift = 0, ahead = 0) {
+		const last = this.n - 1, H = this.high;
+		return `M${f(x0)},${H + 4}${through(this.h.map((_, i) => [x0 + ((x1 - x0) * i) / last, H - H * (this.h[clamp(i + ahead, 0, last)] + lift)]))}L${f(x1)},${H + 4}Z`;
+	}
+	/** `x0` to `x1` is the width it stands in. The thrown drops are a few dots each. */
+	fillDots(volume, wide) {
+		volume.extra = this.beads.flatMap((b) => Array.from({ length: Math.round(b.r * 1.7) }, (_, i) => { const far = Math.sqrt(i) * 3.4, a = i * 2.4 + b.y * 0.05; return [b.x + Math.cos(a) * far, b.y + Math.sin(a) * far, DOT * 0.95]; }));
+		return volume.set(wide, this.n, (i) => clamp(this.h[i], 0, 1.04) * this.high);
+	}
+}
+
+// ---- Navigation ----
+function navigation(el, items, chosen, onChoose = () => {}) {
+	const inner = ({ name, icon: i, badge }) => `${i ? icon(i) : ""}${name}${badge ? "<i></i>" : ""}`;
+	el.innerHTML = items.map((it) => `<button type="button">${inner(it)}${it.badge ? '<span hidden>, needs you</span>' : ""}</button>`).join("") + ["dry", "wet"].map((c) => `<div class="${c}" aria-hidden="true">${items.map((it) => `<span>${inner({ ...it, badge: false })}</span>`).join("")}</div>`).join("");
+	const buttons = [...el.querySelectorAll("button")], wet = el.lastElementChild, dry = wet.previousElementSibling, swell = new Swell(), ink = new Dots(el, dry), volume = new Volume((x, y) => [x, el.clientHeight - y]);
+	let at = chosen, grab = 0;
+	const box = (i) => [buttons[i].offsetLeft, buttons[i].offsetLeft + buttons[i].offsetWidth];
+	const mid = (i) => (box(i)[0] + box(i)[1]) / 2, wide = (i) => (box(i)[1] - box(i)[0]) / 2 + 1;
+	const frame = (dt) => {
+		const moving = swell.step(dt), high = el.clientHeight;
+		ink.stir(swell.rush * 0.8);
+		const busy = ink.step(dt, swell.fill(volume, high - 4)) || moving;
+		part(dry, wet, swell.path((x, y) => [x, high + 1 - y * (high - 4)]));
+		return busy;
+	};
+	const mark = () => buttons.forEach((b, i) => (i === at ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+	const choose = (i) => { const news = i !== at; at = i; mark(); swell.go(mid(i), wide(i)); wake(frame); if (news) onChoose(i); };
+	const place = () => { swell.size(el.clientWidth); swell.put(mid(at), wide(at)); ink.words = wordsIn(wet); wake(frame); };
+	new ResizeObserver(place).observe(el);
+	const near = (x) => buttons.reduce((best, _, i) => { const m = (j) => Math.abs(box(j)[0] + box(j)[1] - 2 * x); return m(i) < m(best) ? i : best; }, 0);
+	const local = (h) => h.x - el.getBoundingClientRect().left;
+	hand(el, {
+		down(h) { const x = local(h), [l, r] = box(at); ink.press(x, h.y - el.getBoundingClientRect().top); swell.poke(x, 4); grab = x > l && x < r ? x - (l + r) / 2 : 0; wake(frame); },
+		move(h) {
+			if (!h.dragged) return;
+			swell.held = true;
+			const x = clamp(local(h) - grab, mid(0), mid(items.length - 1));
+			swell.go(x, wide(near(x))); wake(frame);
+		},
+		up(h, cancelled) { swell.held = false; choose(cancelled ? at : near(h.dragged ? local(h) - grab + h.vx * 0.08 : local(h))); },
+	});
+	buttons.forEach((b, i) => b.addEventListener("click", (e) => { if (e.detail === 0) choose(i); }));
+	el.addEventListener("keydown", (e) => {
+		const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+		if (way) { e.preventDefault(); const i = (at + way + items.length) % items.length; choose(i); buttons[i].focus(); }
+	});
+	mark();
+	return { choose };
+}
+navigation($("nav"), [{ name: "Canvas", icon: "canvas" }, { name: "Files", icon: "files" }, { name: "Sushi", icon: "chat" }, { name: "Tasks", icon: "tasks", badge: true }, { name: "People", icon: "people" }], 0);
+
+// ---- Menu ----
+{
+	const items = [["Note", "note", "N"], ["Table", "table", "T"], ["Picture", "picture", "P"], ["File", "files", "F"], ["Link", "link", "L"], ["Drawing", "draw", "D"], ["Question", "chat", "Q"]];
+	const inner = ([n, i, k]) => `${icon(i)}${n}<kbd>${k}</kbd>`;
+	const el = $("menu");
+	el.innerHTML = `<div class="shade"><div class="panel"><button type="button" class="opener hold" aria-haspopup="menu" aria-expanded="false">${icon("plus")}<span>Add</span></button><div class="list" role="menu" aria-label="Add">${items.map((it) => `<button type="button" role="menuitem" tabindex="-1">${inner(it)}</button>`).join("")}${["dry", "wet"].map((c) => `<div class="${c}" aria-hidden="true">${items.map((it) => `<span>${inner(it)}</span>`).join("")}</div>`).join("")}</div></div></div>`;
+	const panel = el.querySelector(".panel"), opener = el.querySelector(".opener"), word = opener.querySelector("span"), list = el.querySelector(".list"), buttons = [...list.querySelectorAll("button")], wet = list.querySelector(".wet"), dry = list.querySelector(".dry"), volume = new Volume((y, x) => [x, y]);
+	const grow = new Spring(0, OPEN, 0.55), show = new Spring(0, 0.2, 0), swell = new Swell(14), ink = new Dots(list, dry);
+	swell.size(296);
+	let open = false, at = -1, timer = 0;
+	const frame = (dt) => {
+		const moving = [grow.step(dt), show.step(dt), swell.step(dt)].some(Boolean);
+		ink.stir(swell.rush * 0.8);
+		swell.up = clamp(show.x, 0, 1);
+		const busy = ink.step(dt, swell.fill(volume, 224)) || moving;
+		const g = Math.max(-0.05, grow.x), W = 230, H = 296;
+		panel.style.clipPath = `inset(0 ${f((W - 104) * (1 - g))}px ${f((H - 44) * (1 - g))}px 0 round ${f(22 - 2 * clamp(g, 0, 1))}px)`;
+		const c = clamp(g * 1.6 - 0.4, 0, 1);
+		list.style.opacity = f(c); opener.style.opacity = f(1 - clamp(g * 3, 0, 1));
+		list.style.visibility = open || g > 0.05 ? "visible" : "hidden";
+		opener.style.pointerEvents = open ? "none" : "auto";
+		part(dry, wet, swell.path((y, x) => [x * 224 - 1, y]));
+		return busy;
+	};
+	const rowAt = (h) => { const b = list.getBoundingClientRect(), i = Math.floor((h.y - b.top - 8) / 40); return h.x > b.left - 20 && h.x < b.right + 20 && i >= 0 && i < items.length ? i : -1; };
+	const point = (i) => {
+		if (i === at) return;
+		if (i >= 0) { const y = 28 + i * 40; if (at < 0 && show.x < 0.05) { swell.up = 0; swell.put(y, 20.5); ink.press(10, y, 0.35); } else swell.go(y, 20.5); }
+		at = i; show.to = i < 0 ? 0 : 1; wake(frame);
+	};
+	const set = (now, back = false) => {
+		open = now; if (now) ink.words = wordsIn(wet); grow.to = now ? 1 : 0; grow.bounce = now ? 0.55 : 0.25; opener.setAttribute("aria-expanded", String(now));
+		if (!now) { at = -1; show.to = 0; if (back) opener.focus({ preventScroll: true }); }
+		wake(frame);
+	};
+	const pick = (i) => {
+		swell.poke(28 + i * 40, 3); ink.press(40, 28 + i * 40, 0.6); wake(frame);
+		setTimeout(() => { word.textContent = items[i][0]; set(false, true); clearTimeout(timer); timer = setTimeout(() => (word.textContent = "Add"), 1300); }, 160);
+	};
+	let since = 0;
+	hand(opener, {
+		down(h) { since = h.t; set(true); },
+		move(h) { if (h.dragged) point(rowAt(h)); },
+		up(h, cancelled, e) {
+			if (cancelled) return set(false);
+			const i = rowAt(h);
+			if (h.dragged) i < 0 ? set(false) : pick(i);
+			else if (e.timeStamp - since > 500) set(false);
+		},
+	});
+	opener.addEventListener("click", (e) => { if (e.detail === 0) { set(true); point(0); requestAnimationFrame(() => requestAnimationFrame(() => buttons[0].focus({ preventScroll: true }))); } });
+	buttons.forEach((b, i) => { b.addEventListener("pointerenter", () => open && point(i)); b.addEventListener("click", () => open && (point(i), pick(i))); });
+	el.addEventListener("keydown", (e) => {
+		if (!open) return;
+		const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+		if (to !== undefined) { e.preventDefault(); const i = (Math.max(to, at < 0 && e.key === "ArrowUp" ? items.length - 1 : to) + items.length) % items.length; point(i); buttons[i].focus(); }
+		else if (e.key === "Escape") set(false, true);
+		else if (e.key === "Tab") set(false);
+		else { const i = items.findIndex((it) => it[2].toLowerCase() === e.key.toLowerCase()); if (i >= 0) { point(i); pick(i); } }
+	});
+	document.addEventListener("pointerdown", (e) => { if (open && !panel.contains(e.target)) set(false); });
+	wake(frame);
+}
+
+// ---- Menu at a spot ----
+{
+	const items = [["Ask", "chat"], ["Note", "note"], ["Link", "link"], ["Draw", "draw"], ["Task", "tasks"]];
+	const el = $("spot"), FAR = 82;
+	el.innerHTML = `${items.map(([n, i]) => `<div class="petal">${icon(i)}${n}</div>`).join("")}<output aria-live="polite"></output>`;
+	const ink = new Dots(el), petals = [...el.querySelectorAll(".petal")], said = el.querySelector("output");
+	const grow = new Spring(0, OPEN, 0.6), core = new Spring(0, 0.3, 0.6), reach = new Spring(0, 0.3, 0.5), size = new Spring(0, 0.3, 0.6), turn = new Spring(0, 0.3, 0.3);
+	let cx = 0, cy = 0, open = false, at = -1, back = 0;
+	const volume = new Volume((u, v, w) => { const x = u - back, y = v - w / 2, c = Math.cos(turn.x), s = Math.sin(turn.x); return [cx + x * c - y * s, cy + x * s + y * c]; }, () => [cx + (Math.random() - 0.5) * 9, cy + (Math.random() - 0.5) * 9]);
+	const angle = (i) => ((i * 72 - 90) * Math.PI) / 180;
+	const frame = (dt) => {
+		const moving = [grow, core, reach, size, turn].map((s) => s.step(dt)).some(Boolean);
+		ink.stir(clamp((Math.abs(reach.v) + Math.abs(turn.v) * 80) / 2400, 0, 0.6));
+		petals.forEach((p, i) => {
+			const g = grow.x, a = angle(i) - (1 - g) * 0.7;
+			p.style.transform = `translate(${f(cx + Math.cos(a) * FAR * g)}px,${f(cy + Math.sin(a) * FAR * g)}px) scale(${f(clamp(g, 0, 1.2) * (i === at ? 1.08 : 1))})`;
+			p.style.opacity = f(clamp(g * 1.4 - 0.2, 0, 1));
+			p.dataset.on = i === at;
+		});
+		const r0 = Math.max(0, core.x) * (1 - 0.35 * clamp(reach.x / FAR, 0, 1)), long = Math.max(0, reach.x), r1 = Math.max(0.01, core.to && long < 40 ? r0 + (size.x - r0) * (long / 40) : size.x);
+		const neck = Math.min(r0, r1) * clamp(1 - long / (118 + 60 * feel.runny), 0.16, 1);
+		back = r0;
+		ink.words = at < 0 ? [] : [[cx + Math.cos(angle(at)) * FAR, cy + Math.sin(angle(at)) * FAR, 15, 15]];
+		const wide = r0 + long + r1, busy = ink.step(dt, volume.set(wide, 60, (k) => 2 * lobes((k / 59) * wide - r0, long, r0, r1, neck))) || moving;
+		return busy;
+	};
+	const point = (i) => {
+		if (i === at) return;
+		if (i >= 0) { let to = angle(i); while (to - turn.x > Math.PI) to -= 2 * Math.PI; while (to - turn.x < -Math.PI) to += 2 * Math.PI; if (reach.x < 12) turn.set(to); else turn.to = to; }
+		at = i; reach.to = i < 0 ? 0 : FAR; size.to = i < 0 ? 8 : 32; wake(frame);
+	};
+	const show = (x, y) => {
+		const w = el.clientWidth, h = el.clientHeight, m = FAR + 38;
+		cx = clamp(x, m, w - m); cy = clamp(y, m, h - m - 0);
+		open = true; at = -1; said.textContent = ""; reach.set(0); size.set(0); core.set(0); grow.set(0);
+		ink.press(cx, cy, 0.5); core.to = 17; size.to = 8; grow.to = 1; wake(frame);
+	};
+	const hide = (i) => {
+		open = false; grow.to = 0; core.to = 0; size.to = 0; reach.to = 0;
+		if (i >= 0) { said.textContent = `${items[i][0]}, right there`; core.set(0); reach.set(FAR); size.v = 260; ink.press(cx + Math.cos(angle(i)) * FAR, cy + Math.sin(angle(i)) * FAR, 0.8); }
+		at = -1; wake(frame);
+	};
+	const toward = (dx, dy) => (Math.hypot(dx, dy) < 22 ? -1 : (Math.round((Math.atan2(dy, dx) * 180 / Math.PI + 90) / 72) + 5) % 5);
+	let stays = false;
+	hand(el, {
+		down(h) {
+			const b = el.getBoundingClientRect(), x = h.x - b.left, y = h.y - b.top;
+			if (open) { stays = true; point(Math.hypot(x - cx, y - cy) > FAR + 45 ? -1 : toward(x - cx, y - cy)); }
+			else { stays = false; show(x, y); }
+		},
+		move(h) { const b = el.getBoundingClientRect(); point(stays ? toward(h.x - b.left - cx, h.y - b.top - cy) : toward(h.x - h.x0, h.y - h.y0)); },
+		up(h, cancelled) { if (cancelled) hide(-1); else if (h.dragged || stays) hide(at); },
+	});
+	el.addEventListener("pointermove", (e) => { if (open && !e.buttons) { const b = el.getBoundingClientRect(); point(toward(e.clientX - b.left - cx, e.clientY - b.top - cy)); } });
+	el.addEventListener("keydown", (e) => {
+		if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (open) hide(at); else { show(el.clientWidth / 2, el.clientHeight / 2); point(0); } }
+		else if (open && e.key === "Escape") hide(-1);
+		else if (open && e.key.startsWith("Arrow")) { e.preventDefault(); point((at + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 4) + 5) % 5); }
+	});
+	el.addEventListener("blur", () => open && hide(-1));
+	wake(frame);
+}
+
+// ---- Slider ----
+/** The edge of a liquid, at `u` from 0 to 1 along it. It leans as it moves, and rings in exact waves that die where it lands. */
+function front(u, x, lean, e, t) {
+	const bow = Math.sin(Math.PI * u);
+	return Math.max(0, x - clamp(lean, -13, 13) * (1 - 2 * bow) + 2.6 * e * bow * (Math.sin(6.283 * u + t * 9) + Math.sin(6.283 * u * 1.5 - t * 13) * 0.5));
+}
+
+function dial(el, label, max, tell) {
+	el.tabIndex = 0;
+	for (const [k, v] of Object.entries({ role: "slider", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": max })) el.setAttribute(k, v);
+	return (v, text) => { el.setAttribute("aria-valuenow", v); el.setAttribute("aria-valuetext", text); tell(v); };
+}
+function keys(el, max, page, get, set) {
+	el.addEventListener("keydown", (e) => {
+		const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: page, PageDown: -page, Home: -1e4, End: 1e4 }[e.key];
+		if (by) { e.preventDefault(); set(clamp(get() + by * (max > 20 && Math.abs(by) === 1 && e.shiftKey ? 10 : 1), 0, max)); }
+	});
+}
+function slider(el, label, value, words, tell) {
+	const inner = `${label}<b></b>`;
+	el.innerHTML = `<div class="dry">${inner}</div><div class="wet" aria-hidden="true">${inner}</div>`;
+	const wet = el.lastElementChild, dry = el.firstElementChild, volume = new Volume((y, x) => [x, y]), out = [...el.querySelectorAll("b")], x = new Spring(value, 0.16, 0.2), rim = new Spring(value, 0.4, 0.8), over = new Spring(0, 0.4, 0.6), ink = new Dots(el), say = dial(el, label, 100, tell);
+	const frame = (dt) => {
+		rim.time = 0.2 + 0.2 * feel.runny;
+		const moving = [x.step(dt), rim.step(dt), over.step(dt)].some(Boolean), w = el.clientWidth / 100;
+		ink.stir(clamp((Math.abs(x.v) * w) / 1800, 0, 0.7));
+		const high = el.clientHeight, edge = (k) => front(k / 28, x.x * w, (x.x - rim.x) * w * 0.5, ink.e, ink.t);
+		const busy = ink.step(dt, volume.set(high, 29, edge)) || moving;
+		part(dry, wet, `M0,0L${Array.from({ length: 29 }, (_, k) => `${f(edge(k))},${f((k / 28) * high)}`).join(" ")}L0,${high}Z`);
+		el.style.transformOrigin = over.x > 0 ? "0 50%" : "100% 50%";
+		el.style.transform = `scale(${f(1 + Math.abs(over.x) * 0.05)},${(1 - Math.abs(over.x) * 0.1).toFixed(3)})`;
+		return busy;
+	};
+	const set = (v) => { value = Math.round(v); x.to = rim.to = value; for (const o of out) o.textContent = words(value); say(value, words(value)); ink.words = wordsIn(wet); wake(frame); };
+	const follow = (h) => {
+		const b = el.getBoundingClientRect(), v = ((h.x - b.left) / b.width) * 100;
+		set(clamp(v, 0, 100));
+		over.to = Math.sign(v - clamp(v, 0, 100)) * (1 - Math.exp(-Math.abs(v - clamp(v, 0, 100)) / 25));
+	};
+	hand(el, { down(h) { const b = el.getBoundingClientRect(); ink.press(h.x - b.left, h.y - b.top); follow(h); }, move: follow, up() { over.to = 0; wake(frame); } });
+	keys(el, 100, 10, () => value, set);
+	new ResizeObserver(() => { ink.words = wordsIn(wet); wake(frame); }).observe(el);
+	set(value);
+	return set;
+}
+
+// ---- Knob ----
+function knob(el, label, value, { max, words }, tell) {
+	const SWEEP = 280, NS = "http://www.w3.org/2000/svg", many = max > 20 ? 40 : max;
+	const line = (g) => g.appendChild(document.createElementNS(NS, "line"));
+	el.innerHTML = `<svg viewBox="-92 -92 184 200" aria-hidden="true"><g stroke-linecap="round"></g><circle r="42" fill="var(--paper)"/><path fill="var(--on)"/><text y="7" font-size="${max > 20 ? 24 : 17}" font-weight="600"></text><text y="102" font-size="14.500" style="fill:var(--quiet)">${label}</text></svg>`;
+	const scale = el.querySelector("g"), ink = new Dots(el), dot = el.querySelector("path"), text = el.querySelector("text");
+	const ticks = Array.from({ length: many + 1 }, () => line(scale));
+	const deg = (v) => (v / max) * SWEEP, a = new Spring(deg(value), 0.36, 0.5), tail = new Spring(deg(value), 0.4, 0.6), press = new Spring(0, 0.22, 0.8), say = dial(el, label, max, tell);
+	// The ring is a volume bent round. Turning the knob turns every dot's place, and the dots stream after.
+	const ring = { count: 0, extra: [], t: 0, place(i) {
+		const R = ink.canvas.clientWidth / 2, r0 = R * 0.7, r1 = R - 2.5, a = ((0.5 + i * 0.7548776662) % 1) * 2 * Math.PI + (a_() * Math.PI) / 180, r = Math.sqrt(r0 * r0 + ((0.5 + i * 0.569840291) % 1) * (r1 * r1 - r0 * r0));
+		const share = (0.5 + i * 0.7548776662) % 1;
+		return [R + Math.cos(a) * r, R + Math.sin(a) * r, layers(0.5 + 0.42 * Math.sin(share * 12.566 + (r - r0) * 0.12), 0, this.t)];
+	} }, a_ = () => a.x;
+	let start = 0, spun = 0, was = 0, wasAt = 0, speed = 0, raw = 0, held = false;
+	const at = (d, r) => { const t = ((d - 90 - SWEEP / 2) * Math.PI) / 180; return [Math.cos(t) * r, Math.sin(t) * r]; };
+	const lay = (l, d, r0, r1) => { const [x1, y1] = at(d, r0), [x2, y2] = at(d, r1); l.setAttribute("x1", f(x1)); l.setAttribute("y1", f(y1)); l.setAttribute("x2", f(x2)); l.setAttribute("y2", f(y2)); };
+	const frame = (dt) => {
+		tail.to = a.x; tail.time = 0.12 + 0.2 * feel.runny;
+		const moving = held ? (a.v = 0, false) : a.step(dt);
+		ring.count = (Math.PI * (ink.canvas.clientWidth / 2) ** 2 * 0.5) / ROOM;
+		ink.stir(clamp(Math.abs(held ? speed : a.v) / 520, 0, 1));
+		const busy = [ink.step(dt, ring), moving, tail.step(dt), press.step(dt)].some(Boolean);
+		if (held) speed *= Math.exp(-dt / 0.12);
+		ticks.forEach((l, i) => {
+			const d = (i / many) * SWEEP, near = Math.exp(-(((d - a.x) / (max > 20 ? 13 : 22)) ** 2)), on = d <= a.x + 0.5;
+			lay(l, d, 74, 79 + near * 9);
+			l.setAttribute("stroke", on ? "var(--drop)" : "var(--quiet)"); l.setAttribute("stroke-width", f(1.6 + near * 1.6)); l.setAttribute("opacity", on ? 1 : f(0.35 + near * 0.5));
+		});
+		// The mark is a drop too: it smears along the rim when spun.
+		const lag = clamp(tail.x - a.x, -26, 26), [x, y] = at(a.x, 52), [tx, ty] = at(a.x + lag, 52), long = Math.hypot(tx - x, ty - y), c = long ? (tx - x) / long : 1, s = long ? (ty - y) / long : 0, r = 6.5 + press.x;
+		const r2 = r * clamp(1 - long / 60, 0.35, 1);
+		dot.setAttribute("d", dropPath(-r, long + r2, r, r2, (r + r2) / 2, (u, v) => [x + u * c - v * s, y + u * s + v * c]));
+		return busy || held;
+	};
+	const put = (v) => { if (v === value && text.textContent) return; value = v; text.textContent = words(v); say(v, words(v)); };
+	const set = (v) => { put(v); a.to = deg(v); wake(frame); };
+	const soft = (d) => { const o = d - clamp(d, 0, SWEEP); return d - o + Math.sign(o) * 22 * (1 - Math.exp(-Math.abs(o) / 40)); };
+	const angleOf = (h) => { const b = el.querySelector("svg").getBoundingClientRect(), k = b.width / 184; return (Math.atan2(h.y - b.top - 92 * k, h.x - b.left - 92 * k) * 180) / Math.PI; };
+	hand(el, {
+		down(h) { held = true; start = a.x; spun = 0; speed = 0; raw = a.x; was = angleOf(h); wasAt = h.t; a.set(a.x); press.to = 1; ink.stir(0.22); wake(frame); },
+		move(h) {
+			const now = angleOf(h), by = ((now - was + 540) % 360) - 180, dt = Math.max(1, h.t - wasAt);
+			spun += by; was = now; speed += ((by / dt) * 1000 - speed) * (1 - Math.exp(-dt / 32)); wasAt = h.t;
+			raw = start + spun;
+			const step = SWEEP / max, n = clamp(Math.round(raw / step), 0, max);
+			// Few positions pull like notches. Many run smoothly.
+			let to = soft(raw);
+			if (max <= 20) { const o = clamp((raw - n * step) / (step / 2), -1.6, 1.6); to = n * step + Math.sign(o) * Math.abs(o) ** 2.4 * step * 0.34; }
+			a.x = a.to = to; put(n); wake(frame);
+		},
+		up(h, cancelled, e) {
+			held = false; press.to = 0; speed *= Math.exp(-(e.timeStamp - wasAt) / 32);
+			if (cancelled || !h.dragged) speed = 0;
+			const step = SWEEP / max;
+			a.v = clamp(speed, -1400, 1400); set(clamp(Math.round((raw + a.v * 0.13) / step), 0, max));
+		},
+	});
+	keys(el, max, Math.max(1, Math.round(max / 10)), () => value, set);
+	text.textContent = ""; const first = value; value = NaN; set(first);
+	return set;
+}
+const setPace = slider($("pace"), "Pace", START.pace, (v) => (v < 20 ? "Slow motion" : v < 42 ? "Easy" : v < 62 ? "Natural" : v < 85 ? "Brisk" : "Instant"), (v) => (feel.speed = 2 ** ((v - 50) / (v < 50 ? 18 : 28))));
+const setChaos = knob($("chaos"), "Chaos", START.chaos, { max: 100, words: String }, (v) => (feel.chaos = v / 100));
+const setGive = knob($("give"), "Give", START.give, { max: 4, words: (v) => ["Rigid", "Tight", "Firm", "Soft", "Loose"][v] }, (v) => { feel.runny = v * 0.3; feel.bounce = v * 0.1; });
+$("reset").addEventListener("click", () => { setPace(START.pace); setChaos(START.chaos); setGive(START.give); });
+
+// ---- Loading, as the work itself ----
+{
+	const files = [["Site photos", "24 photos"], ["Survey", "310 rows"], ["Meeting notes", "Which date?"], ["Budget", "2 sheets"], ["Old drawings", "9 pages"]], ASKS = 2, EACH = 1.25;
+	const list = $("job"), go = $("go");
+	list.innerHTML = files.map(([n]) => `<li><span>${n}</span><small></small></li>`).join("") + `<svg aria-hidden="true"><g></g></svg>`;
+	const stop = $("cancel");
+	go.innerHTML = `<div class="dry"></div><div class="wet" aria-hidden="true"></div>`;
+	const rows = [...list.querySelectorAll("li")], left = list.querySelector("g"), wet = go.lastElementChild, dry = go.firstElementChild, volume = new Volume((x, y) => [x, 52 - y]), bead = new Dots(list, list.lastElementChild), drip = new Volume((u, v, w) => [20 + v - w / 2, drop.a.x + u]), drop = new Drop(), tank = new Tank(-0.12, { n: 61, high: 52, jet: 40, narrow: 0.05, empty: 0.7 }), size = new Spring(0, 0.3, 0.7), ink = new Dots(go), label = document.createTextNode("");
+	wet.append(label);
+	left.innerHTML = files.map((_, i) => (i === ASKS ? `<circle cx="20" cy="${i * 40 + 20}" r="0" fill="var(--ask)"/>` : `<path d="M14.500 ${i * 40 + 20.5}l4 4 7.500-8" fill="none" stroke="var(--drop)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`)).join("");
+	const marks = [...left.children], shown = files.map(() => new Spring(0, 0.35, 0.8));
+	let state = "ready", done = 0;
+	const words = { ready: "Read the files", working: "Reading. Press to stop", stopped: "Stopped. Press to carry on", done: "Read. One question for you" };
+	const tell = () => {
+		go.dataset.s = state; dry.textContent = label.data = words[state]; ink.words = wordsIn(wet, 2);
+		// Stopped is the turmoil held still. Done is calm.
+		stop.hidden = state === "ready" || state === "done"; ink.flow = state === "working" ? 0.4 : 0; ink.frozen = state === "stopped"; bead.flow = ink.flow * 0.5; bead.frozen = ink.frozen; bead.tone = ink.tone = state === "stopped" ? "grey" : "clay";
+		rows.forEach((li, i) => {
+			const s = i < Math.floor(done) ? (i === ASKS ? "ask" : "done") : i === Math.floor(done) && state !== "ready" && state !== "done" ? "now" : "wait";
+			li.dataset.s = s; li.lastElementChild.textContent = s === "now" ? (state === "stopped" ? "Stopped here" : "Reading") : s === "wait" ? "" : files[i][1];
+			shown[i].to = s === "done" || s === "ask" ? 1 : 0;
+		});
+	};
+	/** Fills from the bottom, a little ahead at the start so there is something to see. */
+	const level = () => (done >= files.length ? 1.3 : 0.2 + (0.8 * done) / files.length);
+	const frame = (dt) => {
+		if (state === "working") {
+			const before = Math.floor(done);
+			done = Math.min(files.length, done + dt / EACH);
+			if (Math.floor(done) !== before) {
+				if (done >= files.length) { state = "done"; size.to = 0; } else drop.go(Math.floor(done) * 40 + 11, Math.floor(done) * 40 + 29);
+				tell();
+			}
+			tank.level = level(); tank.waves = state === "working" ? 0.035 : 0;
+		}
+		const w = go.clientWidth, still = state === "stopped";
+		tank.wide = w;
+		const moving = [drop, size, ...shown].map((s) => s.step(dt)).concat(still ? false : tank.step(dt)).some(Boolean);
+		const long = Math.max(0, drop.b.x - drop.a.x), r = 9 * size.x * Math.min(1, 18 / Math.max(18, long)) ** 0.3;
+		const busy = [ink.step(dt, tank.fillDots(volume, w)), bead.step(dt, drip.set(long, 24, (k) => (r < 1 ? 0 : 2 * lobes((k / 23) * long - r, long - 2 * r, r, r, r * 0.5)), 15 * clamp(size.x, 0, 1)))].some(Boolean) || moving;
+		part(dry, wet, tank.path(-1, w + 1));
+		marks.forEach((m, i) => (i === ASKS ? m.setAttribute("r", f(Math.max(0, shown[i].x * 7))) : m.setAttribute("stroke-dashoffset", f(1 - clamp(shown[i].x, 0, 1)))));
+		return busy || state === "working";
+	};
+	go.addEventListener("click", (e) => {
+		const b = go.getBoundingClientRect(), x = e.detail ? e.clientX - b.left : b.width / 2;
+		if (state === "working") state = "stopped";
+		else {
+			if (state !== "stopped") { done = 0; drop.put(11, 29); size.set(0); size.to = 1; }
+			state = "working"; ink.frozen = false; tank.wide = b.width; tank.fill(level(), clamp(x / b.width, 0.04, 0.96));
+		}
+		ink.press(x, 30, 0.5);
+		tell(); wake(frame);
+	});
+	stop.addEventListener("click", () => { state = "ready"; done = 0; size.to = 0; tank.drain(0.5); ink.frozen = false; ink.stir(0.7); tell(); wake(frame); go.focus({ preventScroll: true, focusVisible: false }); });
+	tell(); wake(frame);
+}
+
+// ---- One mark, four states ----
+{
+	const el = $("mark"), names = ["Working", "Needs you", "Stopped", "Done"];
+	el.innerHTML = `<div class="hold"><svg viewBox="-90 -90 180 180" aria-hidden="true"><path d="M-10 .5l7 7.500L11-8" fill="none" stroke="var(--on)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/><path d="M0-11V2.500M0 11v.1" fill="none" stroke="var(--on-ask)" stroke-width="5.500" stroke-linecap="round"/></svg></div>`;
+	const box = el.firstElementChild, ink = new Dots(box), [check, bang] = el.querySelectorAll("path"), tick = new Spring(0, 0.45, 0), ask = new Spring(0, 0.35, 0.6);
+	// Six drops with no weight. Each is held by its own spring, so they lag, overshoot and run together.
+	const drops = [70, 52, 44, 36, 24, 20].map((k) => ({ k, x: 0, y: 0, r: 20, vx: 0, vy: 0, vr: 0 }));
+	const round = (a, far, r) => [Math.cos(a) * far, Math.sin(a) * far, r];
+	const poses = [
+		// Working: tumbles, and lets go of small drops that drift back.
+		(t) => [[5 * Math.sin(0.9 * t), 5 * Math.cos(1.1 * t), 24 + 2 * Math.sin(1.3 * t)], round(0.9 * t, 18 + 6 * Math.sin(1.7 * t), 17), round(2.1 - 0.7 * t, 21 + 8 * Math.sin(1.3 * t + 1), 15), round(4 + 1.15 * t, 25 + 11 * Math.sin(0.9 * t + 2), 11), round(1 + 0.8 * t, 40 + 17 * Math.sin(0.75 * t), 8), round(3 - t, 34 + 20 * Math.sin(0.6 * t + 2), 6)],
+		// Needs you: gathers itself, stands up, and knocks twice.
+		() => [[0, 5, 26], [0, -11, 20], [-10, 13, 17], [10, 13, 17], [0, -20, 12], [0, 0, 14]],
+	];
+	poses[2] = poses[0];
+	// Done: one round, still drop.
+	poses[3] = () => drops.map(() => [0, 0, 27]);
+	const balls = drops;
+	/** How far a point is outside the drops, run together where they come near. */
+	const skin = (x, y) => { let d = 1e3; for (const b of balls) { const dx = x - b.x, dy = y - b.y, one = Math.sqrt(dx * dx + dy * dy) - b.r, h = Math.max(17 - Math.abs(d - one), 0) / 17; d = Math.min(d, one) - h * h * 4.25; } return d; };
+	// The same dots in every state. The drops carry them along, and the skin holds them in.
+	const body = {
+		count: 270, extra: [], t: 0, cx: 0, cy: 0,
+		place: (i) => { const r = Math.sqrt((i + 0.5) / 270) * 42; return [90 + Math.cos(i * 2.39996) * r, 90 + Math.sin(i * 2.39996) * r]; },
+		force(i, dots) {
+			const x = dots.x[i] - 90, y = dots.y[i] - 90;
+			let sum = 0.02, ux = 0, uy = 0;
+			for (const b of balls) { const w = Math.exp(-((x - b.x) ** 2 + (y - b.y) ** 2) / (b.r * b.r)) / b.r; sum += w; ux += w * b.vx; uy += w * b.vy; }
+			let fx = 9 * (ux / sum - dots.vx[i]), fy = 9 * (uy / sum - dots.vy[i]);
+			const d = skin(x, y) + 2.5;
+			if (d > 0) { const gx = skin(x + 0.5, y) - skin(x - 0.5, y), gy = skin(x, y + 0.5) - skin(x, y - 0.5), k = 700 * Math.min(d, 22); fx -= k * gx + 12 * dots.vx[i]; fy -= k * gy + 12 * dots.vy[i]; }
+			return [fx, fy];
+		},
+		// Lit from the upper left, in the same three layers.
+		light: (x, y) => layers(0.55 - ((x - 90 - body.cx) * 0.5 + (y - 90 - body.cy) * 0.8) / 90, x + y * 0.6, body.t),
+		/** Spreads the same dots over whatever room there is now. */
+		measure(dots) { let n = 0; for (let y = -85; y < 90; y += 6) for (let x = -85; x < 90; x += 6) if (skin(x, y) < 0) n++; body.cx = balls[0].x; body.cy = balls[0].y; dots.gap = clamp(Math.sqrt((n * 36) / 270 / 0.866) * 1.09, 3.8, 6.2); },
+	};
+	let state = 0, t = 3, pace = 1, wait = 0, knock = 0, seen = true, hx = 0, hy = 0, near = false;
+	const frame = (dt) => {
+		const go = dt * feel.speed;
+		pace += ((state === 2 ? 0 : 1) - pace) * (1 - Math.exp(-go / 0.12));
+		if (state === 2 && pace < 0.02) pace = 0;
+		if (!calm.matches) t += go * pace * (0.7 + 0.9 * feel.chaos);
+		if (state === 1 && !calm.matches && (wait -= go) < 0) {
+			for (const [i, d] of drops.entries()) { d.vy -= (knock ? 150 : 210) + (i === 1 || i === 4 ? 90 : 0); d.vx += (i % 2 ? 1 : -1) * 26; }
+			ink.press(90, 90, 0.12); knock = 1 - knock; wait = knock ? 0.34 : 2.1;
+		}
+		let moving = false;
+		const to = poses[state](t);
+		drops.forEach((d, i) => {
+			const [x, y, r] = to[i];
+			if (calm.matches) { [d.x, d.y, d.r] = [x, y, r]; d.vx = d.vy = d.vr = 0; }
+			for (let left = calm.matches ? 0 : go; left > 0; left -= 1 / 240) {
+				const s = Math.min(left, 1 / 240), k = d.k * 1.5, c = 2 * (state === 3 ? 0.62 : 0.34) * Math.sqrt(k);
+				// The hand pushes it away, and it has nothing to push back against.
+				const dx = d.x - hx, dy = d.y - hy, far = Math.hypot(dx, dy) + 0.01, push = near ? 2600 * Math.exp(-((far / 26) ** 2)) : 0;
+				d.vx += (k * (x - d.x) - c * d.vx + (push * dx) / far) * s; d.vy += (k * (y - d.y) - c * d.vy + (push * dy) / far) * s; d.vr += (k * (r - d.r) - c * d.vr) * s;
+				d.x += d.vx * s; d.y += d.vy * s; d.r += d.vr * s;
+			}
+			if (Math.abs(x - d.x) + Math.abs(y - d.y) + Math.abs(r - d.r) + (Math.abs(d.vx) + Math.abs(d.vy) + Math.abs(d.vr)) * 0.1 > 0.12) moving = true;
+		});
+		body.measure(ink);
+		const settled = ink.step(dt, body);
+		ink.frozen = state === 2 && !moving && pace === 0;
+		tick.to = state === 3 ? 1 : 0; ask.to = state === 1 ? 1 : 0;
+		const busy = [tick, ask].map((s) => s.step(dt)).some(Boolean) || settled || moving || near;
+		check.setAttribute("stroke-dashoffset", f(1 - clamp(tick.x, 0, 1))); check.setAttribute("opacity", tick.x > 0.03 ? 1 : 0);
+		check.setAttribute("transform", `translate(${f(drops[0].x)},${f(drops[0].y)})`);
+		const mid = (k) => drops.slice(0, 4).reduce((sum, d) => sum + d[k], 0) / 4;
+		ink.words = state === 3 ? [[90 + drops[0].x, 90 + drops[0].y, 9, 7]] : state === 1 ? [[90 + mid("x"), 87 + mid("y"), 2, 11]] : [];
+		bang.setAttribute("transform", `translate(${f(mid("x"))},${f(mid("y") - 3)}) scale(${f(clamp(ask.x, 0, 1.3))})`);
+		return seen && (busy || (state < 2 && !calm.matches));
+	};
+	const place = (h) => { const b = box.getBoundingClientRect(); hx = h.x - b.left - 90; hy = h.y - b.top - 90; };
+	box.addEventListener("pointermove", (e) => { place(e); near = true; ink.stir(0.25); wake(frame); });
+	box.addEventListener("pointerleave", () => { near = false; wake(frame); });
+	hand(box, {
+		down(h) {
+			place(h); near = true; ink.press(hx + 90, hy + 90, 0.8);
+			for (const d of drops) { const dx = d.x - hx, dy = d.y - hy, far = Math.hypot(dx, dy) + 4, kick = 520 * Math.exp(-far / 45); d.vx += (dx / far) * kick; d.vy += (dy / far) * kick; }
+			wake(frame);
+		},
+		up(h, cancelled, e) { if (e.pointerType !== "mouse") near = false; wake(frame); },
+	});
+	const set = (i) => { state = i; wait = 0.25; knock = 0; ink.tone = ["clay", "gold", "grey", "clay"][i]; ink.flow = i === 0 ? 0.25 : 0; ink.frozen = false; el.setAttribute("aria-label", names[i]); wake(frame); };
+	new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(frame); }).observe(el);
+	navigation($("states"), names.map((name) => ({ name })), 0, set);
+	set(0);
+}
+
+// ---- Switches ----
+for (const [name, first] of [["Snap things into line", true], ["Show who is here", false], ["Play sounds", false]]) {
+	const row = document.createElement("div");
+	row.className = "row";
+	row.innerHTML = `<span>${name}</span><button type="button" role="switch" class="switch hold" aria-label="${name}"><svg viewBox="0 0 72 40" aria-hidden="true"><rect fill="color-mix(in srgb, var(--ink) 17%, transparent)"/></svg><svg viewBox="0 0 72 40" aria-hidden="true"><circle class="ball" r="15" cy="20" fill="#fffaf5" style="filter:drop-shadow(0 1px 1.500px #0004)"/></svg></button>`;
+	$("switches").append(row);
+	const el = row.lastElementChild, wall = el.querySelector("rect"), ink = new Dots(el, el.lastElementChild), ball = el.querySelector(".ball");
+	const x = new Spring(first ? 52 : 20, 0.34, 0.4), lead = new Spring(0, 0.15, 0.3), tank = new Tank(first ? 1.3 : -0.12), volume = new Volume((u, v) => [12 + edge + u, 40 - v]);
+	let edge = 0;
+	let on = first, held = false, from = 0;
+	const frame = (dt) => {
+		// The container reaches out first. The ball follows, and as it lands the container comes back.
+		if (!held) { const left = Math.abs(x.to - x.x); lead.to = left > 9 ? Math.sign(x.to - x.x) * 8 : 0; lead.time = lead.to ? 0.13 : 0.32; }
+		const moving = [x, lead, tank].map((s) => s.step(dt)).some(Boolean), l = lead.x;
+		const x0 = Math.min(l, 0) + Math.max(l, 0) * 0.22, x1 = 72 + Math.max(l, 0) + Math.min(l, 0) * 0.22, thin = Math.min(1.6, Math.abs(l) * 0.17);
+		{ const w = wall; w.setAttribute("x", f(x0)); w.setAttribute("width", f(x1 - x0)); w.setAttribute("y", f(thin)); w.setAttribute("height", f(40 - 2 * thin)); w.setAttribute("rx", f(20 - thin)); }
+		edge = x0;
+		const busy = ink.step(dt, tank.fillDots(volume, x1 - x0)) || moving;
+		ink.canvas.style.clipPath = `inset(${f(thin)}px ${f(84 - x1)}px ${f(thin)}px ${f(12 + x0)}px round ${f(20 - thin)}px)`;
+		ball.setAttribute("cx", f(x.x));
+		return busy;
+	};
+	const set = (v) => {
+		const from = clamp(x.x / 72, 0.2, 0.8);
+		if (v !== on) v ? tank.fill(1.3, from) : tank.drain(from);
+		on = v; el.setAttribute("aria-checked", String(v)); x.to = v ? 52 : 20; wake(frame);
+	};
+	hand(el, {
+		down() { held = true; from = x.x; lead.time = 0.16; lead.to = on ? -3 : 3; wake(frame); },
+		move(h) {
+			if (!h.dragged) return;
+			const to = from + h.x - h.x0, in_ = clamp(to, 20, 52), past = to - in_;
+			x.x = x.to = in_; x.v = 0;
+			lead.to = past ? Math.sign(past) * 9 * (1 - Math.exp(-Math.abs(past) / 30)) : clamp(h.vx / 90, -7, 7);
+			wake(frame);
+		},
+		up(h, cancelled) { held = false; set(cancelled ? on : h.dragged ? x.x + h.vx * 0.06 > 36 : !on); },
+	});
+	el.addEventListener("click", (e) => { if (e.detail === 0) set(!on); });
+	el.setAttribute("aria-checked", String(on)); wake(frame);
+}
+</script>
+</body>
+</html>

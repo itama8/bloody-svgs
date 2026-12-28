@@ -1,0 +1,8 @@
+{
+  "fluids": [
+    { "id": "drop", "label": "A drop", "kind": "drop", "x": 600, "y": 330, "wide": 1000, "tall": 560 }
+  ],
+  "things": [
+    { "id": "stone", "label": "Stone", "x": 190, "y": 190, "size": 58, "grip": "carry", "weight": "heavy", "parts": [{ "shape": "ball", "wide": 1.15, "tall": 0.8 }] }
+  ]
+}

@@ -1,0 +1,447 @@
+/// Fluids: particles that push apart when crowded and pull together when thin, as on
+/// blood-lang.org (double-density relaxation), drawn as smooth lit outlines.
+namespace feel
+
+@derive(Copy)
+pub struct Bead {
+    pub x: f32, pub y: f32, pub vx: f32, pub vy: f32,
+    push: f32, near: f32, ax: f32, ay: f32, next: u32,
+}
+
+/// The hand in a fluid. `dx`, `dy` are units a step.
+@derive(Copy)
+pub struct Hand { pub x: f32 = 0.0, pub y: f32 = 0.0, pub dx: f32 = 0.0, pub dy: f32 = 0.0, pub pull: bool = false, pub here: bool = false }
+
+/// A round thing in the way. `dx`, `dy` are units a step.
+@derive(Copy)
+pub struct Block { pub x: f32, pub y: f32, pub r: f32, pub dx: f32, pub dy: f32 }
+
+pub struct Water {
+    pub kind: Kind, pub ink: Ink,
+    pub left: f32, pub top: f32, pub wide: f32, pub tall: f32,
+    pub beads: Vec<Bead>,
+    radius: f32,
+    /// How far beads keep from the walls, so the water drawn round them stays inside.
+    pad: f32,
+    heads: Vec<u32>, cols: u64, rows: u64,
+    mass: Vec<f32>, high: Vec<f32>, lit: Vec<f32>, cell: f32, fc: u64, fr: u64,
+    t: f32, still: u32,
+    /// Seconds since anything disturbed it.
+    alone: f32,
+}
+
+/// One step of a fluid, in seconds.
+pub const STEP: f32 = 0.016666668
+priv const BEADS: u64 = 640
+
+priv fn pad_of(f: Fluid, radius: f32) -> f32 { std.f32.min(radius * 0.9, std.f32.min(f.wide, f.tall) * 0.2) }
+
+pub fn Water.new(f: Fluid) -> Water {
+    let left = f.x - f.wide * 0.5
+    let top = f.y - f.tall * 0.5
+    let full = if f.kind == .Pool { f.fill } else { 0.2 }
+    let gap = std.f32.sqrt(f.wide * f.tall * full / BEADS.to_f32())
+    let radius = gap * 2.05
+    let beads: Vec<Bead> = Vec.with_capacity(BEADS)
+    let bead = Bead { x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, push: 0.0, near: 0.0, ax: 0.0, ay: 0.0, next: 0 }
+    if f.kind == .Pool {
+        let across = std.f32.max(1.0, std.f32.floor(f.wide / gap)).to_u64()
+        for i in 0..BEADS {
+            let row = (i / across).to_f32()
+            // Off the lattice a little, or it would stand like a crystal.
+            let jog = std.f32.sin(i.to_f32() * 12.9898) * gap * 0.2
+            beads.push(Bead { x: left + ((i % across).to_f32() + 0.5) * f.wide / across.to_f32() + jog, y: top + f.tall - (row + 0.5) * gap, ..bead })
+        }
+    } else {
+        let r = std.f32.sqrt(f.wide * f.tall * full / std.f32.PI)
+        for i in 0..BEADS {
+            let a = i.to_f32() * 2.3999632
+            let far = r * std.f32.sqrt((i.to_f32() + 0.5) / BEADS.to_f32())
+            beads.push(Bead { x: f.x + far * std.f32.cos(a) * 1.25, y: f.y + far * std.f32.sin(a) * 0.8, ..bead })
+        }
+    }
+    // Room for the radius to shrink below.
+    let cols = (f.wide / radius * 1.7).to_u64() + 5
+    let rows = (f.tall / radius * 1.7).to_u64() + 5
+    let cell = std.f32.max(6.0, f.wide / 110.0)
+    let fc = (f.wide / cell).to_u64() + 9
+    let fr = (f.tall / cell).to_u64() + 9
+    let w = Water {
+        kind: f.kind, ink: f.ink, left, top, wide: f.wide, tall: f.tall, beads, radius, pad: pad_of(f, radius),
+        heads: Vec.filled<u32>(cols * rows, 0u32), cols, rows,
+        mass: Vec.filled<f32>(fc * fr, 0.0), high: Vec.filled<f32>(fc * fr, 0.0), lit: Vec.filled<f32>(fc * fr, 0.0),
+        cell, fc, fr, t: 0.0, still: 0, alone: 0.0,
+    }
+    if f.kind == .Pool {
+        // Its own weight presses it together, more in a deep pool than a shallow one. So let it settle,
+        // see how high it stands, and give each bead the room it was short of.
+        for _ in 0..5 {
+            for _ in 0..70 { w.step(Hand {}, []) }
+            w.surface()
+            let stands = std.f32.max(0.05, (f.y + f.tall * 0.5 - w.level(f.x, f.wide * 0.4)) / f.tall)
+            w.radius = std.f32.clamp(w.radius * std.f32.sqrt(f.fill / stands), radius * 0.6, radius * 1.7)
+            w.pad = pad_of(f, w.radius)
+            w.alone = 0.0
+        }
+        for _ in 0..70 { w.step(Hand {}, []) }
+    } else {
+        for _ in 0..60 { w.step(Hand {}, []) }
+    }
+    w.surface()
+    w
+}
+
+priv fn Water.slot(w: Water, b: Bead) -> u64 {
+    let i = ((b.x - w.left) / w.radius + 1.0).to_u64()
+    let j = ((b.y - w.top) / w.radius + 1.0).to_u64()
+    std.num.min(j, w.rows - 2) * w.cols + std.num.min(i, w.cols - 2)
+}
+
+/// Whether anything still moves. A drop always breathes a little. A pool comes to rest.
+pub fn Water.awake(w: Water) -> bool { w.kind == .Drop || w.still < 30 }
+
+pub fn Water.wake(mut w: Water) { w.still = 0; w.alone = 0.0 }
+
+/// Moves again, but still counts as left alone.
+pub fn Water.stir(mut w: Water) { w.still = 0 }
+
+pub fn Water.step(mut w: Water, hand: Hand, blocks: [Block]) {
+    w.t += STEP
+    w.alone += STEP
+    // Beads wedged in a corner could rattle for ever. Left alone, a pool fades to rest instead.
+    let fade = if w.kind == .Pool { std.f32.clamp(1.0 - (w.alone - 4.0) / 3.0, 0.0, 1.0) } else { 1.0f32 }
+    for h in mut w.heads { h = 0u32 }
+    for i in 0..w.beads.len() {
+        let k = w.slot(w.beads[i])
+        w.beads[i].next = w.heads[k]
+        w.heads[k] = i.to_u32() + 1u32
+    }
+    let r2 = w.radius * w.radius
+    for i in 0..w.beads.len() {
+        let b = w.beads[i]
+        let k = w.slot(b)
+        let crowd: f32 = 0.0
+        let near: f32 = 0.0
+        for row in 0..3u64 {
+            for col in 0..3u64 {
+                let n = w.heads[k + row * w.cols + col - w.cols - 1]
+                while n != 0u32 {
+                    let o = w.beads[n.to_u64() - 1]
+                    let dx = b.x - o.x
+                    let dy = b.y - o.y
+                    let d2 = dx * dx + dy * dy
+                    if d2 < r2 && d2 > 0.00001 {
+                        let q = 1.0 - std.f32.sqrt(d2) / w.radius
+                        crowd += q * q
+                        near += q * q * q
+                    }
+                    n = o.next
+                }
+            }
+        }
+        w.beads[i].push = (crowd - 2.68) * 0.35
+        w.beads[i].near = near * 0.46
+    }
+    for i in 0..w.beads.len() {
+        let b = w.beads[i]
+        let k = w.slot(b)
+        let ax: f32 = 0.0
+        let ay: f32 = 0.0
+        for row in 0..3u64 {
+            for col in 0..3u64 {
+                let n = w.heads[k + row * w.cols + col - w.cols - 1]
+                while n != 0u32 {
+                    let o = w.beads[n.to_u64() - 1]
+                    let dx = b.x - o.x
+                    let dy = b.y - o.y
+                    let d2 = dx * dx + dy * dy
+                    if d2 < r2 && d2 > 0.00001 {
+                        let d = std.f32.sqrt(d2)
+                        let q = 1.0 - d / w.radius
+                        let push = q * (b.push + o.push + q * (b.near + o.near)) / d
+                        let mix = 0.16 * q * q
+                        ax += dx * push + (o.vx - b.vx) * mix
+                        ay += dy * push + (o.vy - b.vy) * mix
+                    } else if d2 <= 0.00001 && n.to_u64() != i + 1 {
+                        // Pressed onto one spot they have no way apart, and would move as one for ever.
+                        ax += if n.to_u64() > i { 0.6f32 } else { -0.6 }
+                    }
+                    n = o.next
+                }
+            }
+        }
+        w.beads[i].ax = ax
+        w.beads[i].ay = ay
+    }
+    let pool = w.kind == .Pool
+    let mx = w.left + w.wide * 0.5
+    let my = w.top + w.tall * 0.5
+    let t = w.t
+    let right = w.left + w.wide - w.pad
+    let floor = w.top + w.tall - w.pad
+    let drag: f32 = if pool { 0.03 } else { 0.026 }
+    let energy: f32 = 0.0
+    let (left, top) = (w.left + w.pad, w.top + w.pad)
+    for b in mut w.beads {
+        let ax = b.ax
+        let ay = b.ay
+        let x = b.x - mx
+        let y = b.y - my
+        if pool {
+            ay += 0.16
+        } else {
+            // Slow tides stretch it and fold it back.
+            let wide = 70.0 + 34.0 * std.f32.sin(t * 0.9)
+            let side = x / std.f32.sqrt(x * x + 1600.0)
+            let spin = std.f32.sin(t * 0.7)
+            ax += -(x - wide * side) * 0.00042 - y * 0.0003 * spin + 0.02 * std.f32.sin(0.018 * y + t * 1.1)
+            ay += -(y - 26.0 * std.f32.sin(t * 0.6) * side) * 0.00062 + x * 0.00024 * spin + 0.02 * std.f32.sin(0.025 * x - t * 1.4)
+        }
+        if hand.here {
+            let dx = hand.x - b.x
+            let dy = hand.y - b.y
+            let d2 = dx * dx + dy * dy
+            let wake = std.f32.clamp(1.0 - d2 / (HAND_REACH * HAND_REACH), 0.0, 1.0)
+            b.vx += hand.dx * wake * wake * 0.085
+            b.vy += hand.dy * wake * wake * 0.085
+            if hand.pull {
+                let pull = 0.007 / (1.0 + d2 / 34000.0)
+                ax += dx * pull
+                ay += dy * pull
+            }
+        }
+        let vx = b.vx + ax - b.vx * drag
+        let vy = b.vy + ay - b.vy * drag
+        // Nothing here moves fast enough to escape its neighbours.
+        let calm = 1.0 / std.f32.sqrt(1.0 + (vx * vx + vy * vy) * 0.006) * fade
+        vx *= calm
+        vy *= calm
+        let nx = b.x + vx
+        let ny = b.y + vy
+        for k in blocks {
+            let dx = nx - k.x
+            let dy = ny - k.y
+            let d2 = dx * dx + dy * dy
+            if d2 < k.r * k.r {
+                let d = std.f32.sqrt(d2) + 0.001
+                let ux = dx / d
+                let uy = dy / d
+                if k.y + uy * k.r > floor {
+                    // No room beneath it, so out to the side.
+                    ux = if dx < 0.0 { -1.0f32 } else { 1.0 }
+                    uy = 0.0
+                    if ny > floor { ny = floor; vy = -std.f32.abs(vy) * 0.2 }
+                    nx = k.x + ux * std.f32.sqrt(std.f32.max(0.0, k.r * k.r - (ny - k.y) * (ny - k.y)))
+                } else {
+                    nx = k.x + ux * k.r
+                    ny = k.y + uy * k.r
+                }
+                let into = std.f32.min(0.0, (vx - k.dx) * ux + (vy - k.dy) * uy)
+                vx -= into * ux
+                vy -= into * uy
+            }
+        }
+        if nx < left { nx = left; vx = std.f32.abs(vx) * 0.2 }
+        if nx > right { nx = right; vx = -std.f32.abs(vx) * 0.2 }
+        if ny < top { ny = top; vy = std.f32.abs(vy) * 0.2 }
+        if ny > floor { ny = floor; vy = -std.f32.abs(vy) * 0.2 }
+        b.x = nx
+        b.y = ny
+        b.vx = vx
+        b.vy = vy
+        energy += vx * vx + vy * vy
+    }
+    if energy / BEADS.to_f32() < 0.012 { w.still += 1 } else { w.still = 0 }
+}
+
+/// A press: what is near is thrown outward at once.
+pub fn Water.splash(mut w: Water, x: f32, y: f32) {
+    for b in mut w.beads {
+        let dx = b.x - x
+        let dy = b.y - y
+        let d2 = dx * dx + dy * dy
+        let near = std.f32.clamp(1.0 - d2 / (HAND_REACH * HAND_REACH), 0.0, 1.0)
+        let push = SPLASH * near * near / std.f32.sqrt(d2 + 120.0)
+        b.vx += dx * push
+        b.vy += dy * push
+    }
+    w.wake()
+}
+
+/// Rounds off steps the size of one cell.
+priv fn soften(mut field: Vec<f32>, mut spare: Vec<f32>, fc: u64, fr: u64) {
+    for k in 0..field.len() { spare[k] = field[k] }
+    for j in 1..fr - 1 {
+        for i in 1..fc - 1 {
+            let k = j * fc + i
+            field[k] = spare[k] * 0.25 + (spare[k - 1] + spare[k + 1] + spare[k - fc] + spare[k + fc]) * 0.125
+                + (spare[k - fc - 1] + spare[k - fc + 1] + spare[k + fc - 1] + spare[k + fc + 1]) * 0.0625
+        }
+    }
+}
+
+/// Works out the surface and how the light falls on it.
+pub fn Water.surface(mut w: Water) {
+    for m in mut w.mass { m = 0.0 }
+    let reach = w.radius * 1.25 / w.cell
+    let inv = 1.0 / (reach * reach)
+    let fc = w.fc
+    let fr = w.fr
+    for b in w.beads {
+        let x = (b.x - w.left) / w.cell + 4.0
+        let y = (b.y - w.top) / w.cell + 4.0
+        let i0 = std.f32.max(1.0, x - reach).to_u64()
+        let j0 = std.f32.max(1.0, y - reach).to_u64()
+        let i1 = std.num.min((x + reach).to_u64(), fc - 2)
+        let j1 = std.num.min((y + reach).to_u64(), fr - 2)
+        for j in j0..=j1 {
+            let row = 1.0 - (j.to_f32() - y) * (j.to_f32() - y) * inv
+            for i in i0..=i1 {
+                let q = row - (i.to_f32() - x) * (i.to_f32() - x) * inv
+                if q > 0.0 { w.mass[j * fc + i] += q * q * q }
+            }
+        }
+    }
+    soften(mut w.mass, mut w.high, fc, fr)
+    // A film swells over the wet cells, as high as it is far from a shore.
+    for i in 0..w.high.len() { w.high[i] = 0.0 }
+    for stride in [6u64, 6, 4, 4, 3, 2, 2, 1, 1, 1] {
+        for j in stride..fr - stride {
+            for i in stride..fc - stride {
+                let k = j * fc + i
+                let wet = std.f32.clamp((w.mass[k] - 0.5) * 0.7, 0.0, 1.0)
+                let around = w.high[k - stride] + w.high[k + stride] + w.high[k - stride * fc] + w.high[k + stride * fc]
+                w.high[k] = (around * 0.25 + (stride * stride).to_f32()) * wet
+            }
+        }
+    }
+    for j in 1..fr - 1 {
+        for i in 1..fc - 1 {
+            let k = j * fc + i
+            let gx = w.high[k - 1] - w.high[k + 1]
+            let gy = w.high[k - fc] - w.high[k + fc]
+            let gz = 3.2 * std.f32.sqrt(w.high[k]) + 0.001
+            let n = std.f32.sqrt(gx * gx + gy * gy + gz * gz)
+            let direct = std.f32.max(0.0, (-0.42 * gx - 0.66 * gy + 0.62 * gz) / n)
+            w.lit[k] = if w.high[k] > 0.0 { direct } else { 0.0 }
+        }
+    }
+    soften(mut w.lit, mut w.high, fc, fr)
+}
+
+pub fn Water.wet(w: Water, x: f32, y: f32) -> bool {
+    let i = (x - w.left) / w.cell + 4.5
+    let j = (y - w.top) / w.cell + 4.5
+    if i < 0.0 || j < 0.0 { return false }
+    let (a, b) = (i.to_u64(), j.to_u64())
+    a < w.fc && b < w.fr && w.mass[b * w.fc + a] > 0.35
+}
+
+/// The height of the surface over `x`, as a stage `y`: the first wet cell from above, across `half` each way.
+pub fn Water.level(w: Water, x: f32, half: f32) -> f32 {
+    let sum: f32 = 0.0
+    let count: f32 = 0.0
+    for k in 0..9 {
+        let at = std.f32.clamp(x + (k.to_f32() / 4.0 - 1.0) * half, w.left + w.pad, w.left + w.wide - w.pad)
+        let i = ((at - w.left) / w.cell + 4.5).to_u64()
+        for j in 0..w.fr {
+            if w.mass[j * w.fc + i] > 0.7 {
+                sum += w.top + (j.to_f32() - 4.0) * w.cell
+                count += 1.0
+                break
+            }
+        }
+    }
+    if count == 0.0 { w.top + w.tall } else { sum / count }
+}
+
+/// The outline of everything in `field` above `level`, as closed curves.
+priv fn outlines(mut out: std.bytes.Bytes, w: Water, field: [f32], level: f32) {
+    let fc = w.fc
+    let fr = w.fr
+    // Each crossed edge has one way in and one way out, so following them always closes. Edges
+    // across come first, then edges down.
+    let all = fc * fr
+    let next: Vec<u32> = Vec.filled<u32>(all * 2, 0u32)
+    for j in 0..fr - 1 {
+        for i in 0..fc - 1 {
+            let k = j * fc + i
+            let kind = (if field[k] > level { 1u64 } else { 0 }) + (if field[k + 1] > level { 2u64 } else { 0 }) + (if field[k + fc + 1] > level { 4u64 } else { 0 }) + (if field[k + fc] > level { 8u64 } else { 0 })
+            if kind == 0 || kind == 15 { continue }
+            let t = k
+            let b = k + fc
+            let l = all + k
+            let r = all + k + 1
+            match kind {
+                1 => next[l] = t.to_u32() + 1u32
+                2 => next[t] = r.to_u32() + 1u32
+                3 => next[l] = r.to_u32() + 1u32
+                4 => next[r] = b.to_u32() + 1u32
+                5 => { next[l] = t.to_u32() + 1u32; next[r] = b.to_u32() + 1u32 }
+                6 => next[t] = b.to_u32() + 1u32
+                7 => next[l] = b.to_u32() + 1u32
+                8 => next[b] = l.to_u32() + 1u32
+                9 => next[b] = t.to_u32() + 1u32
+                10 => { next[t] = r.to_u32() + 1u32; next[b] = l.to_u32() + 1u32 }
+                11 => next[b] = r.to_u32() + 1u32
+                12 => next[r] = l.to_u32() + 1u32
+                13 => next[r] = t.to_u32() + 1u32
+                _ => next[t] = l.to_u32() + 1u32
+            }
+        }
+    }
+    let spot = Vec.new<(f32, f32)>()
+    for first in 0..all * 2 {
+        if next[first] == 0u32 { continue }
+        spot.clear()
+        let e = first
+        while next[e] != 0u32 {
+            let down = e >= all
+            let k = if down { e - all } else { e }
+            let o = if down { k + fc } else { k + 1 }
+            let u = std.f32.clamp((level - field[k]) / (field[o] - field[k]), 0.0, 1.0)
+            let x = (k % fc).to_f32() + (if down { 0.0 } else { u })
+            let y = (k / fc).to_f32() + (if down { u } else { 0.0 })
+            spot.push((w.left + (x - 4.0) * w.cell, w.top + (y - 4.0) * w.cell))
+            let n = next[e].to_u64() - 1
+            next[e] = 0u32
+            e = n
+        }
+        let n = spot.len()
+        if n < 5 { continue }
+        // Through the middles, bent at the points: smooth, and half the size of cubics.
+        out.push_byte('M')
+        pair(mut out, (spot[n - 1].0 + spot[0].0) * 0.5, (spot[n - 1].1 + spot[0].1) * 0.5)
+        for i in 0..n {
+            let j = (i + 1) % n
+            out.push_byte('Q')
+            pair(mut out, spot[i].0, spot[i].1)
+            out.push_byte(' ')
+            pair(mut out, (spot[i].0 + spot[j].0) * 0.5, (spot[i].1 + spot[j].1) * 0.5)
+        }
+        out.push_byte('Z')
+    }
+}
+
+pub fn Water.draw(w: Water, mut out: std.bytes.Bytes) {
+    let tone = tones(w.ink)
+    let layers: [(f32, u64); 4] = [(0.0, 1), (0.52, 2), (0.8, 3), (0.955, 4)]
+    for l in layers {
+        out.push_str("<path fill=\"")
+        out.push_str(tone[l.1])
+        out.push_str("\" d=\"")
+        if l.1 == 1 { outlines(mut out, w, w.mass, 0.7) } else { outlines(mut out, w, w.lit, l.0) }
+        out.push_str("\"/>")
+    }
+    if w.kind == .Pool {
+        out.push_str("<path fill=\"none\" stroke=\"#6d675f\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M")
+        pair(mut out, w.left, w.top)
+        out.push_byte('L')
+        pair(mut out, w.left, w.top + w.tall)
+        out.push_byte('L')
+        pair(mut out, w.left + w.wide, w.top + w.tall)
+        out.push_byte('L')
+        pair(mut out, w.left + w.wide, w.top)
+        out.push_str("\"/>")
+    }
+}

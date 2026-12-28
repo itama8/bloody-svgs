@@ -1,0 +1,394 @@
+/// Solids: every part is one sheet wound round an axis, drawn as an engraver would, with lines
+/// that follow the surface and swell with the light.
+namespace feel
+
+@derive(Copy)
+pub struct V3 { pub x: f32, pub y: f32, pub z: f32 }
+
+/// A sheet of points, `us` along the profile by `vs` round the axis.
+pub struct Sheet { pub us: u64, pub vs: u64, pub at: Vec<V3>, pub ink: Ink }
+
+@derive(Copy, Eq)
+pub struct Pose { pub yaw: f32, pub tilt: f32, pub lean: f32, pub x: f32, pub y: f32, pub r: f32 }
+
+pub const DEEP: u64 = 80
+priv const FAR: f32 = -9.0
+/// The most points along a profile.
+priv const MOST: u64 = 38
+
+/// `x` across, `y` up, `z` toward you.
+pub fn Pose.turn(p: Pose, v: V3) -> V3 {
+    let sy = std.f32.sin(p.yaw)
+    let cy = std.f32.cos(p.yaw)
+    let st = std.f32.sin(p.tilt)
+    let ct = std.f32.cos(p.tilt)
+    let x = v.x * cy + v.z * sy
+    let z = v.z * cy - v.x * sy
+    let y = v.y * ct - z * st
+    let sl = std.f32.sin(p.lean)
+    let cl = std.f32.cos(p.lean)
+    V3 { x: x * cl - y * sl, y: x * sl + y * cl, z: v.y * st + z * ct }
+}
+
+priv fn screen(p: Pose, v: V3) -> (f32, f32) {
+    let near = 1.0 + v.z * 0.07
+    (p.x + v.x * p.r * near, p.y - v.y * p.r * near)
+}
+
+/// The profile of a part as `(radius, height)` points, from the bottom to the top.
+priv fn outline(p: Part) -> Vec<(f32, f32)> {
+    let raw: Vec<(f32, f32)> = []
+    match p.shape {
+        .Ball => {
+            for i in 0..=36 {
+                let a = i.to_f32() / 36.0 * std.f32.PI
+                raw.push((std.f32.sin(a), -std.f32.cos(a)))
+            }
+            return raw
+        }
+        .Ring => { return raw }
+        .Can => {
+            for c in [(0.0f32, -1.0f32), (0.93, -1.0), (1.0, -0.93), (1.0, 0.93), (0.93, 1.0), (0.0, 1.0)] { raw.push(c) }
+        }
+        .Lathe => {
+            let n = p.profile.len()
+            let up = area(p.profile) > 0.0
+            for i in 0..n {
+                let at = p.profile[if up { i } else { n - 1 - i }]
+                raw.push((at[0], at[1]))
+            }
+            if p.smooth {
+                for _ in 0..2 {
+                    let cut: Vec<(f32, f32)> = [raw[0]]
+                    for i in 0..raw.len() - 1 {
+                        let (ax, ay) = raw[i]
+                        let (bx, by) = raw[i + 1]
+                        cut.push((ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25))
+                        cut.push((ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75))
+                    }
+                    cut.push(raw[raw.len() - 1])
+                    raw = cut
+                }
+            }
+        }
+    }
+    // Break long runs, so a line can swell along them. Corners stay.
+    let total: f32 = 0.0
+    for i in 0..raw.len() - 1 { total += std.f32.hypot(raw[i + 1].0 - raw[i].0, raw[i + 1].1 - raw[i].1) }
+    let out: Vec<(f32, f32)> = [raw[0]]
+    for i in 0..raw.len() - 1 {
+        let (ax, ay) = raw[i]
+        let (bx, by) = raw[i + 1]
+        let cuts = std.num.clamp(std.f32.ceil(std.f32.hypot(bx - ax, by - ay) / total * 30.0).to_u64(), 1, 30)
+        for k in 1..=cuts {
+            let u = k.to_f32() / cuts.to_f32()
+            out.push((ax + (bx - ax) * u, ay + (by - ay) * u))
+        }
+    }
+    if out.len() <= MOST { return out }
+    // Too fine to draw: keep points evenly from end to end.
+    let few: Vec<(f32, f32)> = []
+    for i in 0..MOST { few.push(out[i * (out.len() - 1) / (MOST - 1)]) }
+    few
+}
+
+/// Lines round each part, when a stage has `parts` in all. A busier stage gets coarser lines, not
+/// slower ones.
+pub fn rounds_for(parts: u64) -> u64 { std.num.clamp(620 / std.num.max(parts, 1), 14, 54) }
+
+/// The sheet of a part, before the whole is scaled.
+pub fn sheet(p: Part, own: Ink, vs_round: u64) -> Sheet {
+    // A flat side needs its corners on lines, so round up to a whole number each.
+    let vs = if p.sides > 0 { (vs_round + p.sides - 1) / p.sides * p.sides } else { vs_round }
+    let line = outline(p)
+    let us = if p.shape == .Ring { 21u64 } else { line.len() }
+    let at: Vec<V3> = Vec.with_capacity(us * vs)
+    let sp = std.f32.sin(p.pitch * std.f32.PI / 180.0)
+    let cp = std.f32.cos(p.pitch * std.f32.PI / 180.0)
+    let sr = std.f32.sin(p.roll * std.f32.PI / 180.0)
+    let cr = std.f32.cos(p.roll * std.f32.PI / 180.0)
+    for u in 0..us {
+        let (r, h) = if p.shape == .Ring {
+            let a = u.to_f32() / 20.0 * motion.TAU
+            (1.0 + p.thick * std.f32.cos(a), p.thick * std.f32.sin(a))
+        } else { line[u] }
+        for v in 0..vs {
+            let a = v.to_f32() / vs.to_f32() * motion.TAU
+            let flat = if p.sides > 0 {
+                let wedge = motion.TAU / p.sides.to_f32()
+                let off = a - std.f32.floor(a / wedge + 0.0001) * wedge - wedge * 0.5
+                std.f32.cos(wedge * 0.5) / std.f32.cos(off)
+            } else { 1.0 }
+            let x = r * flat * std.f32.cos(a) * p.wide
+            let y = h * p.tall
+            let z = r * flat * std.f32.sin(a) * p.deep
+            let y1 = y * cp - z * sp
+            let z1 = y * sp + z * cp
+            at.push(V3 { x: x * cr - y1 * sr + p.x, y: x * sr + y1 * cr + p.y, z: z1 + p.z })
+        }
+    }
+    Sheet { us, vs, at, ink: p.ink ?? own }
+}
+
+/// A thing's sheets, centred and scaled so a ball of radius 1 just holds them. This is what keeps
+/// any shape inside the size it asked for.
+pub fn solid(t: Thing, rounds: u64) -> Vec<Sheet> {
+    let out: Vec<Sheet> = []
+    for p in t.parts { out.push(sheet(p, t.ink, if t.parts.len() == 1 { rounds * 4 / 3 } else { rounds })) }
+    let lo = V3 { x: 1.0e9, y: 1.0e9, z: 1.0e9 }
+    let hi = V3 { x: -1.0e9, y: -1.0e9, z: -1.0e9 }
+    for s in out {
+        for v in s.at {
+            lo = V3 { x: std.f32.min(lo.x, v.x), y: std.f32.min(lo.y, v.y), z: std.f32.min(lo.z, v.z) }
+            hi = V3 { x: std.f32.max(hi.x, v.x), y: std.f32.max(hi.y, v.y), z: std.f32.max(hi.z, v.z) }
+        }
+    }
+    let mx = (lo.x + hi.x) * 0.5
+    let my = (lo.y + hi.y) * 0.5
+    let mz = (lo.z + hi.z) * 0.5
+    let far: f32 = 0.0001
+    for s in out {
+        for v in s.at {
+            let dx = v.x - mx
+            let dy = v.y - my
+            let dz = v.z - mz
+            far = std.f32.max(far, std.f32.sqrt(dx * dx + dy * dy + dz * dz))
+        }
+    }
+    for s in mut out {
+        for v in mut s.at {
+            v.x = (v.x - mx) / far
+            v.y = (v.y - my) / far
+            v.z = (v.z - mz) / far
+        }
+    }
+    out
+}
+
+/// How far it reaches to the side at any turn, against its size.
+pub fn arm(sheets: [Sheet]) -> f32 {
+    let far: f32 = 0.05
+    for s in sheets { for v in s.at { far = std.f32.max(far, std.f32.hypot(v.x, v.z)) } }
+    far
+}
+
+/// Where a spot is on the solid, and which way the surface faces there.
+pub fn place(sheets: [Sheet], s: Spot) -> (V3, V3) {
+    let turn = std.f32.fract(s.around / 360.0 + 2.0)
+    let vs = sheets[s.part].vs
+    let us = sheets[s.part].us
+    let v = std.num.min((turn * vs.to_f32()).to_u64(), vs - 1)
+    let u = std.num.min((s.along * (us - 1).to_f32()).to_u64(), us - 2)
+    let w = (v + 1) % vs
+    let a = sheets[s.part].at[u * vs + v]
+    let b = sheets[s.part].at[u * vs + w]
+    let c = sheets[s.part].at[(u + 1) * vs + v]
+    let d = sheets[s.part].at[(u + 1) * vs + w]
+    let mid = V3 { x: (a.x + b.x + c.x + d.x) * 0.25, y: (a.y + b.y + c.y + d.y) * 0.25, z: (a.z + b.z + c.z + d.z) * 0.25 }
+    (mid, unit(faces(a, b, c, d)))
+}
+
+/// The outward side of a patch: along the profile, crossed with round the axis.
+priv fn faces(a: V3, b: V3, c: V3, d: V3) -> V3 {
+    let px = d.x - a.x
+    let py = d.y - a.y
+    let pz = d.z - a.z
+    let qx = b.x - c.x
+    let qy = b.y - c.y
+    let qz = b.z - c.z
+    V3 { x: py * qz - pz * qy, y: pz * qx - px * qz, z: px * qy - py * qx }
+}
+
+priv fn unit(v: V3) -> V3 {
+    let n = std.f32.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) + 1.0e-12
+    V3 { x: v.x / n, y: v.y / n, z: v.z / n }
+}
+
+priv fn cell(v: f32) -> f32 { (v * 0.47 + 0.5) * DEEP.to_f32() }
+
+/// How near the surface is, over the ball's square. This hides what is behind, and answers a press.
+priv fn cover(mut depth: Vec<f32>, a: V3, b: V3, c: V3) {
+    let ax = cell(a.x)
+    let ay = cell(a.y)
+    let bx = cell(b.x)
+    let by = cell(b.y)
+    let cx = cell(c.x)
+    let cy = cell(c.y)
+    let whole = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    if std.f32.abs(whole) < 0.00001 { return }
+    let top = (DEEP - 1).to_f32()
+    let x0 = std.f32.clamp(std.f32.floor(std.f32.min(ax, std.f32.min(bx, cx))), 0.0, top).to_u64()
+    let x1 = std.f32.clamp(std.f32.ceil(std.f32.max(ax, std.f32.max(bx, cx))), 0.0, top).to_u64()
+    let y0 = std.f32.clamp(std.f32.floor(std.f32.min(ay, std.f32.min(by, cy))), 0.0, top).to_u64()
+    let y1 = std.f32.clamp(std.f32.ceil(std.f32.max(ay, std.f32.max(by, cy))), 0.0, top).to_u64()
+    for j in y0..=y1 {
+        for i in x0..=x1 {
+            let px = i.to_f32()
+            let py = j.to_f32()
+            let u = ((px - ax) * (cy - ay) - (py - ay) * (cx - ax)) / whole
+            let v = ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / whole
+            if u >= -0.02 && v >= -0.02 && u + v <= 1.02 {
+                let z = a.z + (b.z - a.z) * u + (c.z - a.z) * v
+                let k = j * DEEP + i
+                if z > depth[k] { depth[k] = z }
+            }
+        }
+    }
+}
+
+pub fn new_depth() -> Vec<f32> { Vec.filled<f32>(DEEP * DEEP, FAR) }
+
+priv fn depth_at(depth: [f32], x: f32, y: f32) -> f32 {
+    let top = (DEEP - 1).to_f32()
+    let i = std.f32.clamp(cell(x) + 0.5, 0.0, top).to_u64()
+    let j = std.f32.clamp(cell(y) + 0.5, 0.0, top).to_u64()
+    depth[j * DEEP + i]
+}
+
+/// Whether a turned point is in front of everything else on the solid.
+pub fn seen(depth: [f32], v: V3) -> bool { v.z > depth_at(depth, v.x, v.y) - 0.09 }
+
+/// Whether a press at stage point `(x, y)` is on the solid, or within `reach` of it.
+pub fn touches(depth: [f32], p: Pose, x: f32, y: f32, reach: f32) -> bool {
+    let u = (x - p.x) / p.r
+    let v = (p.y - y) / p.r
+    let ring = reach / p.r
+    if u * u + v * v > (1.1 + ring) * (1.1 + ring) { return false }
+    for k in 0..9 {
+        let a = k.to_f32() * 0.7853982
+        let far = if k == 8 { 0.0 } else { ring }
+        if depth_at(depth, u + far * std.f32.cos(a), v + far * std.f32.sin(a)) > FAR { return true }
+    }
+    false
+}
+
+priv fn light(n: V3) -> f32 {
+    let direct = std.f32.max(0.0, -0.5 * n.x + 0.6 * n.y + 0.62 * n.z)
+    let gleam = direct * direct * direct * direct
+    // A thin rim keeps the dark side from melting into the stage.
+    let edge = (1.0 - n.z) * (1.0 - n.z) * (1.0 - n.z)
+    std.f32.clamp(0.06 + 0.62 * direct * std.f32.sqrt(direct) + 0.27 * gleam * gleam + 0.1 * edge, 0.05, 0.95)
+}
+
+/// Closes a line that has run along `left` and comes back along `right`.
+priv fn close(mut out: std.bytes.Bytes, mut right: Vec<(f32, f32)>) {
+    let i = right.len()
+    while i > 0 {
+        i -= 1
+        out.push_byte('L')
+        pair(mut out, right[i].0, right[i].1)
+    }
+    if right.len() > 0 { out.push_byte('Z') }
+    right.clear()
+}
+
+priv fn between(a: V3, b: V3, t: f32) -> V3 { V3 { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t } }
+
+/// One step along a ribbon, from edge `a` to edge `b`. `k` is how much of it the light fills.
+priv fn rung(mut body: std.bytes.Bytes, mut lines: std.bytes.Bytes, mut body_back: Vec<(f32, f32)>, mut lines_back: Vec<(f32, f32)>, p: Pose, letter: u8, a: V3, b: V3, k: f32) {
+    let (lx, ly) = screen(p, a)
+    let (rx, ry) = screen(p, b)
+    body.push_byte(letter)
+    pair(mut body, lx, ly)
+    body_back.push((rx, ry))
+    let gap = (1.0 - k) * 0.5
+    lines.push_byte(letter)
+    pair(mut lines, lx + (rx - lx) * gap, ly + (ry - ly) * gap)
+    lines_back.push((rx - (rx - lx) * gap, ry - (ry - ly) * gap))
+}
+
+/// Draws the solid: a dark body, then its lines. Leaves `depth` for presses, and returns how
+/// far it hangs below its middle, against its size.
+pub fn engrave(mut out: std.bytes.Bytes, sheets: [Sheet], p: Pose, mut depth: Vec<f32>) -> f32 {
+    for d in mut depth { d = FAR }
+    let foot: f32 = 0.0
+    let turned: Vec<Vec<V3>> = []
+    for s in sheets {
+        let at: Vec<V3> = Vec.with_capacity(s.at.len())
+        for v in s.at {
+            let to = p.turn(v)
+            foot = std.f32.max(foot, -to.y * (1.0 + to.z * 0.07))
+            at.push(to)
+        }
+        for u in 0..s.us - 1 {
+            for v in 0..s.vs {
+                let w = (v + 1) % s.vs
+                let a = at[u * s.vs + v]
+                let b = at[u * s.vs + w]
+                let c = at[(u + 1) * s.vs + v]
+                let d = at[(u + 1) * s.vs + w]
+                if faces(a, b, c, d).z > 0.0 {
+                    cover(mut depth, a, b, c)
+                    cover(mut depth, b, d, c)
+                }
+            }
+        }
+        turned.push(at)
+    }
+    for i in 0..sheets.len() {
+        let us = sheets[i].us
+        let vs = sheets[i].vs
+        let body = std.bytes.Bytes.with_capacity(16384)
+        let lines = std.bytes.Bytes.with_capacity(16384)
+        let body_back: Vec<(f32, f32)> = []
+        let lines_back: Vec<(f32, f32)> = []
+        for v in 0..vs {
+            let w = (v + 1) % vs
+            let running = false
+            let was: f32 = 0.0
+            for u in 0..us - 1 {
+                let a = turned[i][u * vs + v]
+                let b = turned[i][u * vs + w]
+                let c = turned[i][(u + 1) * vs + v]
+                let d = turned[i][(u + 1) * vs + w]
+                let n = unit(faces(a, b, c, d))
+                let ink = if n.z > 0.0 { light(n) } else { 0.0 }
+                // A patch half behind something is cut where it goes out of sight.
+                let marks = [false, false, false, false]
+                let clear: u64 = 0
+                if n.z > 0.0 {
+                    let from = between(a, b, 0.5)
+                    let to = between(c, d, 0.5)
+                    for q in 0..4u64 {
+                        marks[q] = seen(depth, between(from, to, (q.to_f32() + 0.5) * 0.25))
+                        if marks[q] { clear += 1 }
+                    }
+                }
+                let steps: u64 = if clear == 0 || clear == 4 { 1 } else { 4 }
+                for q in 0..steps {
+                    let shown = marks[q]
+                    if shown || running {
+                        let t = q.to_f32() / steps.to_f32()
+                        let k = if !running { ink } else if !shown { was } else { (ink + was) * 0.5 }
+                        let letter: u8 = if running { 'L' } else { 'M' }
+                        rung(mut body, mut lines, mut body_back, mut lines_back, p, letter, between(a, c, t), between(b, d, t), k)
+                    }
+                    if running && !shown {
+                        close(mut body, mut body_back)
+                        close(mut lines, mut lines_back)
+                    }
+                    running = shown
+                    was = ink
+                }
+            }
+            if running {
+                rung(mut body, mut lines, mut body_back, mut lines_back, p, 'L', turned[i][(us - 1) * vs + v], turned[i][(us - 1) * vs + w], was)
+                close(mut body, mut body_back)
+                close(mut lines, mut lines_back)
+            }
+        }
+        let tone = tones(sheets[i].ink)
+        out.push_str("<path stroke-width=\"1\" stroke-linejoin=\"round\" stroke=\"")
+        out.push_str(tone[0])
+        out.push_str("\" fill=\"")
+        out.push_str(tone[0])
+        out.push_str("\" d=\"")
+        out.push_bytes(body.view_of())
+        out.push_str("\"/><path fill=\"")
+        out.push_str(tone[3])
+        out.push_str("\" d=\"")
+        out.push_bytes(lines.view_of())
+        out.push_str("\"/>")
+    }
+    foot
+}
