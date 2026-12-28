@@ -7,7 +7,7 @@ A UI library drawn in ink and filled with liquid. Plain ES modules and SVG, no f
 A jar is ink; how full it is, is liquid. A button is paper and words; that it is working is liquid. The liquid is not a CSS fill or a shader—it is a crowd of SVG dots, each owning a share of the volume, so it pours, sloshes, churns, freezes in place, and still lands on the exact pixel you sent it to.
 
 <p align="center">
-  <img src="assets/controls.gif" alt="Nav, Switch, Knob, Slider, and Vessel controls reacting with liquid dots" width="720">
+  <img src="assets/pool.gif" alt="Liquid dots pouring from one icon shape into another" width="640">
 </p>
 
 It ships with 20+ controls, animated ink drawings, icons, on-screen SVG keyboards (with swipe and suggestions), interactive 3D-ish objects with a real fluid simulation compiled from [Blood](https://blood-lang.org), and the parts and rules to build more.
@@ -15,6 +15,14 @@ It ships with 20+ controls, animated ink drawings, icons, on-screen SVG keyboard
 ---
 
 ## Some of the interactions
+
+### Controls (`Nav`, `Switch`, `Knob`, `Slider`, `Vessel`)
+
+Liquid lies where you are, pours into vessels, and turns gold when something hits a limit and needs you.
+
+<p align="center">
+  <img src="assets/controls.gif" alt="Nav, Switch, Knob, Slider, and Vessel controls reacting with liquid dots" width="680">
+</p>
 
 ### Press anywhere (`SpotMenu`)
 
