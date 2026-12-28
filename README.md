@@ -1,5 +1,7 @@
 # bloody-svgs
 
+**[Play with the gallery →](https://itama8.github.io/bloody-svgs/)**
+
 A UI library drawn in ink and filled with liquid. Plain ES modules and SVG, no framework required, nothing to install at run time.
 
 **Ink says what a thing is. Liquid says what is happening to it.**
