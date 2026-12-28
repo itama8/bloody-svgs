@@ -1,7 +1,7 @@
 import { clamp, feel, f } from "../parts/feel.js";
 import { dial } from "../parts/dial.js";
 import { hand } from "../parts/hand.js";
-import { esc, scope } from "../parts/host.js";
+import { dress, esc, scope } from "../parts/host.js";
 import { Dots, layers, ROOM } from "../parts/liquid.js";
 import { Spring } from "../parts/motion.js";
 import { dropPath } from "../parts/shapes.js";
@@ -33,7 +33,8 @@ const SWEEP = 280, NS = "http://www.w3.org/2000/svg";
 export function mountKnob(host, { label, value = 0, max = 100, words = String, onChange = () => {} }) {
 	const s = scope(host, "knob", css), { el } = s, many = max > 20 ? 40 : max, notched = max <= 20;
 	el.classList.add("bs-hold");
-	el.innerHTML = `<svg viewBox="-92 -92 184 200" aria-hidden="true"><g stroke-linecap="round"></g><circle r="42" fill="var(--bs-paper)"/><path fill="var(--bs-on)"/><text y="7" font-size="${notched ? 17 : 24}" font-weight="600"></text><text y="102" font-size="14.5" style="fill:var(--bs-quiet)">${esc(label)}</text></svg>`;
+	el.innerHTML = `<svg viewBox="-92 -92 184 200" aria-hidden="true"><g stroke-linecap="round"></g><circle r="42" fill="var(--bs-paper)"/><path fill="var(--bs-on)"/><text y="7" font-size="${notched ? 17 : 24}" font-weight="600"></text><text y="102" font-size="14.5" data-css="fill:var(--bs-quiet)">${esc(label)}</text></svg>`;
+	dress(el);
 	const svg = el.firstElementChild, dots = new Dots(s, el), dot = el.querySelector("path"), text = el.querySelector("text"), scale = el.querySelector("g"), ticks = Array.from({ length: many + 1 }, () => scale.appendChild(document.createElementNS(NS, "line")));
 	const deg = (v) => (v / max) * SWEEP, a = new Spring(deg(value), 0.36, 0.5), tail = new Spring(deg(value), 0.4, 0.6), press = new Spring(0, 0.22, 0.8);
 	// The ring is a volume bent round. Turning the knob turns every dot's place, and the dots stream after.

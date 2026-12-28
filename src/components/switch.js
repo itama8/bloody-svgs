@@ -1,6 +1,6 @@
 import { clamp, f } from "../parts/feel.js";
 import { hand } from "../parts/hand.js";
-import { esc, scope } from "../parts/host.js";
+import { dress, esc, scope } from "../parts/host.js";
 import { Dots, Volume } from "../parts/liquid.js";
 import { Spring } from "../parts/motion.js";
 import { Tank } from "../parts/shapes.js";
@@ -23,7 +23,8 @@ const css = `.bs-switch{display:flex;align-items:center;justify-content:space-be
  * @returns {{ set(on: boolean): void, destroy(): void }} */
 export function mountSwitch(host, { label, value = false, onChange = () => {} }) {
 	const s = scope(host, "switch", css);
-	s.el.innerHTML = `<span>${esc(label)}</span><button type="button" role="switch" class="bs-hold" aria-label="${esc(label)}"><svg viewBox="0 0 72 40" aria-hidden="true"><rect fill="color-mix(in srgb, var(--bs-ink) 17%, transparent)"/></svg><svg viewBox="0 0 72 40" aria-hidden="true"><circle r="15" cy="20" fill="var(--bs-on)" style="filter:drop-shadow(0 1px 1.5px #0004)"/></svg></button>`;
+	s.el.innerHTML = `<span>${esc(label)}</span><button type="button" role="switch" class="bs-hold" aria-label="${esc(label)}"><svg viewBox="0 0 72 40" aria-hidden="true"><rect fill="color-mix(in srgb, var(--bs-ink) 17%, transparent)"/></svg><svg viewBox="0 0 72 40" aria-hidden="true"><circle r="15" cy="20" fill="var(--bs-on)" data-css="filter:drop-shadow(0 1px 1.5px #0004)"/></svg></button>`;
+	dress(s.el);
 	const el = s.el.lastElementChild, wall = el.querySelector("rect"), ball = el.querySelector("circle"), dots = new Dots(s, el, el.lastElementChild);
 	const x = new Spring(value ? 52 : 20, 0.34, 0.4), lead = new Spring(0, 0.15, 0.3), tank = new Tank(value ? 1.3 : -0.12);
 	let on = value, held = false, from = 0, edge = 0;

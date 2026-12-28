@@ -33,7 +33,8 @@ const lines = (set) => Object.entries(set).map(([name, value]) => `--bs-${name}:
 export const css = `:where(:root,:host){${lines(tokens)}}${Object.entries(themes).map(([name, set]) => `:where([data-bs-theme="${name}"]){${lines(set)}}`).join("")}
 .bs{color:var(--bs-ink);font:15px/1.45 var(--bs-font);-webkit-tap-highlight-color:transparent}
 .bs,.bs *{box-sizing:border-box}
-.bs button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+.bs button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;white-space:normal}
+.bs button:is(:hover,:disabled,[aria-pressed]){background:none;opacity:1}
 .bs :focus-visible,.bs:focus-visible{outline:2px solid var(--bs-yours);outline-offset:3px}
 .bs-hold{touch-action:none;user-select:none;-webkit-user-select:none}
 .bs-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}

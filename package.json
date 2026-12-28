@@ -18,12 +18,20 @@
 			"types": "./types/tokens.d.ts",
 			"default": "./src/tokens.js"
 		},
+		"./stage/whole": {
+			"types": "./types/stage/whole.d.ts",
+			"default": "./src/stage/whole.js"
+		},
 		"./stage": {
 			"types": "./types/stage/index.d.ts",
 			"default": "./src/stage/index.js"
 		},
 		"./stage/objects/*": "./src/stage/objects/*",
 		"./stage/feel.wasm": "./src/stage/feel.wasm",
+		"./keyboard/whole": {
+			"types": "./types/keyboard/whole.d.ts",
+			"default": "./src/keyboard/whole.js"
+		},
 		"./keyboard": {
 			"types": "./types/keyboard/index.d.ts",
 			"default": "./src/keyboard/index.js"

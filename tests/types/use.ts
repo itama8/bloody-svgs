@@ -15,7 +15,7 @@ new Dots(s, s.el).step(0.016, new Volume((x: number, y: number) => [x, y]));
 void mountStage(host, { scene: {} }).then((stage) => stage.destroy());
 void mountKeyboard(host, { layout: "gboard", added: true, suggest: true, onSend: (text) => void text.trim() }).then((keys) => { keys.open(); void keys.heightFor(390).toFixed(); });
 mountTimeline(host, { steps: [{ id: "a", label: "A", draft: "Draft" }], look: "pods", onChange: ({ draft }) => draft?.trim() }).set({ pending: "Writing", draft: null });
-const box = mountPrompt(host, { rooms: [{ id: "map", label: "Map", content: host }], keyboard: { layout: "ios" }, onSend: async (text, items) => void (text + items.length) });
-box.open("map"); void box.useKeyboard({ layout: "gboard", added: true }).then(() => box.useKeyboard(null));
+const box = mountPrompt(host, { rooms: [{ id: "map", label: "Map", content: host }], keyboard: { mount: mountKeyboard, layout: "ios" }, onSend: async (text, items) => void (text + items.length) });
+box.open("map"); void box.useKeyboard({ mount: mountKeyboard, layout: "gboard", added: true }).then(() => box.useKeyboard(null));
 // @ts-expect-error A state nobody knows.
 mountWorkButton(host, { words: { ready: "", working: "", stopped: "", done: "" } }).set({ state: "busy" });

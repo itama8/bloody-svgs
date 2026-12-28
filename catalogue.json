@@ -1,6 +1,50 @@
 {
 	"about": "Everything in bloody-svgs, made by `npm run build` from the code. Read AGENTS.md first.",
 	"controls": {
+		"Area": {
+			"mount": "mountArea",
+			"from": "bloody-svgs",
+			"source": "src/components/area.js",
+			"parts": [
+				"Bead"
+			],
+			"use": "A frame round part of a page or a canvas, that says what is true of it: a draft to keep or not, a live area, or something being worked on.",
+			"avoid": "Decoration, or grouping things that nothing is happening to.",
+			"liquid": "A bead in its tab. It churns while something is working there, is gold when it needs you, and grey where it stopped. A draft or a quiet live area has none.",
+			"options": {
+				"label": "What it is: Draft, Live, or what is being done.",
+				"words": "More, in a few words: Two manholes moved.",
+				"state": "draft is dashed, live is a double line, old is something out of date, and working, ask, stopped and done are what is happening.",
+				"actions": "[{ id, label }], such as Keep and Discard.",
+				"onPick": "(id) => void"
+			},
+			"handle": {
+				"set": "(state), or { state, label, words, actions }. What you leave out stays.",
+				"fit": "() keeps the tab in sight. Call it after you moved the host, as when a canvas pans.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "// host lies where the thing is, and has a size. The frame lets presses through to what is under it.\nconst area = mountArea(host, { state: \"draft\", label: \"Draft\", words: \"Two manholes moved\", actions: [{ id: \"keep\", label: \"Keep\" }, { id: \"discard\", label: \"Discard\" }], onPick: decide })"
+		},
+		"Cursors": {
+			"mount": "mountCursors",
+			"from": "bloody-svgs",
+			"source": "src/components/cursors.js",
+			"parts": [
+				"Spring"
+			],
+			"use": "Where the others are pointing, on something people share. The assistant can have one too, on what it is reading or about to change.",
+			"avoid": "The person's own cursor. More than about a dozen at once.",
+			"liquid": "None. The others are ink, and each has their name. Only what is yours is in your colour.",
+			"options": {
+				"value": "[{ id, name, x, y, does? }], in pixels of the host. On a canvas that pans or zooms, give where they are on the screen now. `does` is what they are doing: reading MH-4."
+			},
+			"handle": {
+				"set": "(value) shows these. The ones that were there glide to their new place.",
+				"put": "(value) shows them there at once, for when the view moved and not the people.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const others = mountCursors(board, { value: [{ id: \"tab1\", name: \"Mei\", x: 120, y: 80 }, { id: \"sushi\", name: \"Sushi\", x: 300, y: 160, does: \"reading MH-4\" }] });\nothers.set(people)"
+		},
 		"Knob": {
 			"mount": "mountKnob",
 			"from": "bloody-svgs",
@@ -8,6 +52,7 @@
 			"parts": [
 				"dial",
 				"hand",
+				"dress",
 				"Dots",
 				"layers",
 				"ROOM",
@@ -59,6 +104,7 @@
 			"source": "src/components/menu.js",
 			"parts": [
 				"hand",
+				"dress",
 				"Dots",
 				"Volume",
 				"Spring",
@@ -158,7 +204,7 @@
 				"value": "The draft at the start.",
 				"rooms": "[{ id, label, icon?, content }]. `content` is an element of yours, which keeps its own height. With an icon it has a button. Without one, you open it.",
 				"items": "[{ id, label }], what the draft is about. Each shows as a word that can be taken off.",
-				"keyboard": "Options of mountKeyboard, such as { layout: \"gboard\", suggest: true }, to type on our keys. Without it, a person has their own.",
+				"keyboard": "{ mount: mountKeyboard, …its options }, such as { mount: mountKeyboard, layout: \"gboard\", suggest: true }, to type on our keys. Without it, a person has their own.",
 				"onSend": "(text, items) => void or a promise. The field empties once it is done. If it fails, the draft stays and it says so.",
 				"onChange": "(text) => void, as the draft changes.",
 				"onItems": "(items) => void, when a person takes one off.",
@@ -170,6 +216,7 @@
 				"setItems": "(items) changes what is attached.",
 				"open": "(id | null) opens a room, or closes the one that is open.",
 				"peek": "(id | null) keeps a small room up whenever no other is open, to show how work is going.",
+				"badge": "(id, words | null) marks a room's button as needing you, and says so: 2 things need you.",
 				"compose": "() puts the caret in the field.",
 				"rest": "() makes it small again. The draft stays.",
 				"send": "() sends it, as the button does.",
@@ -178,6 +225,30 @@
 				"destroy": "() takes it away and stops everything it started."
 			},
 			"example": "const box = mountPrompt(host, { label: \"Ask Sushi\", placeholder: \"Ask Sushi…\", rooms: [{ id: \"map\", label: \"Map\", icon: \"map\", content: map }], onSend: ask });   // host needs a height\nbox.setItems([{ id: \"a1\", label: \"Manhole A1\" }]);"
+		},
+		"Question": {
+			"mount": "mountQuestion",
+			"from": "bloody-svgs",
+			"source": "src/components/question.js",
+			"parts": [
+				"Bead"
+			],
+			"use": "A question left on the thing it is about, with the answers to choose from. The person can also write their own.",
+			"avoid": "Asking what the work could find out by itself. Two on one screen: show the first.",
+			"liquid": "Gold beside the question while it waits. Once answered it turns to the person's own and runs to what they chose.",
+			"options": {
+				"text": "The question, in a sentence.",
+				"why": "What it changes, or why it can't be worked out. One line.",
+				"choices": "[{ id, label, note? }].",
+				"other": "What the field for an answer of their own says, such as Something else. Without it there is none.",
+				"value": "The answer it already has: a choice's id, or their own words.",
+				"onAnswer": "(answer, own) => void. `own` is true when they are the person's own words."
+			},
+			"handle": {
+				"set": "(answer | null) answers it, or opens it again, without calling onAnswer.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "mountQuestion(host, { text: \"Which size below MH-4?\", why: \"Both carry the flow. The larger needs less slope.\", choices: [{ id: \"225\", label: \"225 mm\" }, { id: \"300\", label: \"300 mm\", note: \"0.4 m shallower\" }], other: \"Something else\", onAnswer: carryOn })"
 		},
 		"Slider": {
 			"mount": "mountSlider",
@@ -216,6 +287,7 @@
 			"source": "src/components/spot-menu.js",
 			"parts": [
 				"hand",
+				"dress",
 				"Dots",
 				"Volume",
 				"Spring",
@@ -264,6 +336,7 @@
 			"source": "src/components/switch.js",
 			"parts": [
 				"hand",
+				"dress",
 				"Dots",
 				"Volume",
 				"Spring",
@@ -282,6 +355,53 @@
 				"destroy": "() takes it away and stops everything it started."
 			},
 			"example": "mountSwitch(host, { label: \"Snap things into line\", value: true, onChange: setSnap })"
+		},
+		"Talk": {
+			"mount": "mountTalk",
+			"from": "bloody-svgs",
+			"source": "src/components/talk.js",
+			"parts": [
+				"Bead"
+			],
+			"use": "What was said between people and an assistant, and what the assistant is doing now. It can go in a room of a Prompt.",
+			"avoid": "A log of every step it takes. Say what it found, what it assumed and what it is stuck on.",
+			"liquid": "A bead beside the last line, while the assistant is at work. Gold when it needs you, and grey where it stopped.",
+			"options": {
+				"value": "{ entries, state?, words? }, or the entries alone. An entry is { id, who, text, yours?, about?, note?, picture? }. `yours` is what the person here said. `about` is [{ id, label }], the things it is about, each a button. [[id]] in the text becomes one too. `note` is a quiet line, and `picture` an address or { src, alt }. `state` is working, ask, stopped or done, and `words` says it: Checking the slopes.",
+				"label": "What the conversation is, for a screen reader.",
+				"empty": "What it says before anything was said.",
+				"onShow": "(id) => void, when a person presses a thing it is about, to bring that into sight."
+			},
+			"handle": {
+				"set": "(value) shows it. It follows the newest words, unless the person has scrolled back to read.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const talk = mountTalk(host, { value: [{ id: \"1\", who: \"Mei\", text: \"Is this steep enough?\", yours: true, about: [{ id: \"mh3\", label: \"MH-3\" }] }], onShow: focus });\ntalk.set({ entries, state: \"working\", words: \"Checking MH-3 to MH-4\" })"
+		},
+		"Tasks": {
+			"mount": "mountTasks",
+			"from": "bloody-svgs",
+			"source": "src/components/tasks.js",
+			"parts": [
+				"Bead"
+			],
+			"use": "Everything going on, wherever it is on the page: what needs you first, then what is working, stopped, put off and done. An inbox, for a canvas that hides what is off screen.",
+			"avoid": "The steps of one piece of work, which are Steps.",
+			"liquid": "A gold bead at the first thing that needs you, and a churning one at the first that is working. The others say so in words and ink.",
+			"options": {
+				"value": "[{ id, label, note?, state }]. The state is ask, working, stopped, later or done. The note says it in a few words: Which pipe size?",
+				"label": "What the list is of, for a screen reader.",
+				"empty": "What it says when there is nothing.",
+				"onGo": "(id) => void, when a person presses one, to go to it.",
+				"onLater": "(id) => void, to put one off. With it, what needs you has a button for that.",
+				"onDone": "(id) => void, to settle one. With it, what needs you or has stopped has a button for that."
+			},
+			"handle": {
+				"set": "(value) shows these. They keep your order within each state, and a focused one keeps focus.",
+				"asks": "how many need you now.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const tasks = mountTasks(host, { value: [{ id: \"a\", label: \"Outfall line\", note: \"Which pipe size?\", state: \"ask\" }, { id: \"b\", label: \"Survey\", note: \"Row 120 of 310\", state: \"working\" }], onGo: show, onDone: settle })"
 		},
 		"Tile": {
 			"mount": "mountTile",
@@ -310,12 +430,8 @@
 			"from": "bloody-svgs",
 			"source": "src/components/timeline.js",
 			"parts": [
-				"Dots",
-				"ROOM",
-				"Volume",
-				"Spring",
-				"Drop",
-				"lobes"
+				"Bead",
+				"Spring"
 			],
 			"use": "Going back over a conversation: every exchange along a line, and under it the draft it made. Which exchange you see and which draft you see are chosen apart.",
 			"avoid": "Work being gone through, which is Steps. A date or an amount, which is a Path. More than about a hundred exchanges.",
@@ -336,11 +452,35 @@
 			},
 			"example": "const line = mountTimeline(host, { label: \"Site report\", steps: [{ id: \"a\", label: \"Write it up\", draft: \"Draft 1\" }, { id: \"b\", label: \"Shorter, please\" }], draft: \"a\", onChange: show });\nline.set({ pending: \"Writing the second draft\" });"
 		},
+		"Tools": {
+			"mount": "mountTools",
+			"from": "bloody-svgs",
+			"source": "src/components/tools.js",
+			"parts": [
+				"Bead"
+			],
+			"use": "What can be done here, in a row that is always in reach: add a note, draw, undo. It changes with what is selected.",
+			"avoid": "Places to go, which are a Nav. More than about eight, which are a Menu.",
+			"liquid": "Lies under the tool in your hand, for as long as you hold it. A row of plain actions has none.",
+			"options": {
+				"value": "[{ id, label, icon?, on?, off? }]. `on` is true for the tool in hand, and false for one that can be. Without it, it is an action. `off` is true when it can't be used now. With an icon, a narrow row shows only that.",
+				"label": "What the row is for, for a screen reader.",
+				"onPick": "(id) => void. A tool is not taken in hand until you say so with set, so your app decides."
+			},
+			"handle": {
+				"set": "(items) shows these. The ones that were there stay, and keep focus.",
+				"destroy": "() takes it away and stops everything it started."
+			},
+			"example": "const tools = mountTools(host, { label: \"Board\", value: [{ id: \"note\", label: \"Note\", icon: \"note\" }, { id: \"mark\", label: \"Mark\", icon: \"draw\", on: false }, { id: \"undo\", label: \"Undo\", icon: \"undo\", off: true }], onPick: run })"
+		},
 		"Touchprints": {
 			"mount": "mountTouchprints",
 			"from": "bloody-svgs",
 			"source": "src/components/touchprints.js",
-			"parts": [],
+			"parts": [
+				"dress",
+				"sheet"
+			],
 			"use": "Showing where fingers land, in a demo or a recording.",
 			"avoid": "Everyday use. An app should answer a touch in the thing touched.",
 			"liquid": "None. It is the person's ink.",
@@ -415,7 +555,7 @@
 		"Stage": {
 			"mount": "mountStage",
 			"from": "bloody-svgs/stage",
-			"source": "src/stage/index.js",
+			"source": "src/stage/stage.js",
 			"parts": [],
 			"use": "An object to pick up, turn, throw or pour: a part of a machine, a sample, something to understand by handling it.",
 			"avoid": "Controls. An object is what the page is about, not how you work the page.",
@@ -424,7 +564,7 @@
 				"scene": "An object or a scene, as data. blood/README.md has the format, and src/stage/objects has examples.",
 				"label": "What it is, for a screen reader.",
 				"onChoose": "({ label }) => void, when something is chosen.",
-				"wasm": "Where feel.wasm is, if your bundler moved it."
+				"wasm": "Where feel.wasm is, if your bundler moved it, or its bytes."
 			},
 			"handle": {
 				"destroy": "() takes it away."
@@ -434,7 +574,7 @@
 		"Keyboard": {
 			"mount": "mountKeyboard",
 			"from": "bloody-svgs/keyboard",
-			"source": "src/keyboard/index.js",
+			"source": "src/keyboard/keyboard.js",
 			"parts": [],
 			"use": "Typing inside a demo, a canvas or a kiosk where the phone's own keyboard can't come up, or showing how something types on a particular phone.",
 			"avoid": "An ordinary form. The person's own keyboard knows their language and their words.",
@@ -451,7 +591,7 @@
 				"haptic": "Milliseconds of vibration for each key, where the phone allows it.",
 				"onSend": "(text) => void or a promise, when Send is pressed. The field empties once it is done. Without it, the text is copied.",
 				"onSize": "(rect | null) => void, with the room it takes while it is open.",
-				"files": "Where the files of src/keyboard are, if your bundler moved them. A folder, ending in /."
+				"files": "Where the files of src/keyboard are, if your bundler moved them. A folder, ending in /, or (name) => an address or { text }, for names such as boards/ios.svg."
 			},
 			"handle": {
 				"open": "(focus = true) opens it.",
@@ -466,6 +606,11 @@
 		}
 	},
 	"parts": {
+		"Bead": {
+			"kind": "class",
+			"source": "src/parts/bead.js",
+			"does": "A bead of liquid that lies at one place on a line, and runs along it to the next. It says what is happening there: working churns, ask is gold, stopped is frozen where it was, and here just lies there."
+		},
 		"dial": {
 			"kind": "function",
 			"source": "src/parts/dial.js",
@@ -515,6 +660,16 @@
 			"kind": "value",
 			"source": "src/parts/host.js",
 			"does": "Text made safe to put in markup. Every label goes through this, since labels are often what somebody typed."
+		},
+		"sheet": {
+			"kind": "function",
+			"source": "src/parts/host.js",
+			"does": "Adds CSS to a page or a shadow root by script. A page may refuse a `<style>` and still allow this, as Pi Roam's does."
+		},
+		"dress": {
+			"kind": "function",
+			"source": "src/parts/host.js",
+			"does": "Gives each element the style its `data-css` names. Markup of ours never has `style=\"…\"`, for the same reason."
 		},
 		"style": {
 			"kind": "function",
@@ -734,6 +889,11 @@
 		"plus",
 		"map",
 		"menu",
+		"undo",
+		"bin",
+		"fit",
+		"block",
+		"stop",
 		"send"
 	],
 	"pictures": {

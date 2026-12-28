@@ -7,8 +7,8 @@ import { nap, openPage } from "./page.mjs";
 const { keyboards } = JSON.parse(readFileSync(new URL("../src/keyboard/layouts.json", import.meta.url), "utf8"));
 const START = `
 const { mountKeyboard } = await import("/src/keyboard/index.js");
-document.body.innerHTML = '<div id="host" style="height:560px;width:390px"></div>';
-window.host = document.getElementById("host"); window.sent = []; window.failSend = false;
+document.body.innerHTML = '<div id="host"></div>';
+window.host = document.getElementById("host"); host.style.cssText = "height:560px;width:390px"; window.sent = []; window.failSend = false;
 window.put = async (options) => {
 	window.keys?.destroy(); window.keys = await mountKeyboard(host, { onSend(text) { if (failSend) throw new Error("no"); sent.push(text); }, ...options }); keys.open();
 	window.root = host.querySelector(".bs-keyboard").shadowRoot; window.field = root.querySelector("textarea");

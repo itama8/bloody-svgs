@@ -13,6 +13,11 @@ export declare const icons: {
     plus: string;
     map: string;
     menu: string;
+    undo: string;
+    bin: string;
+    fit: string;
+    block: string;
+    stop: string;
     send: string;
 };
 /** Adds icons of your own, as the shapes inside a 24 by 24 drawing. Give it only artwork you trust: it is put in the page as it is. */

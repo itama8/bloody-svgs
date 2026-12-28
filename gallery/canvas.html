@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A canvas, with bloody-svgs</title>
+<style>:root { color-scheme: light dark; } html, body { margin: 0; height: 100%; overflow: hidden; }</style>
+</head>
+<body>
+<script type="module">
+import * as bs from "../src/index.js";
+import { mountKeyboard } from "../src/keyboard/index.js";
+import { canvas } from "./canvas.js";
+const host = document.body.appendChild(document.createElement("div")); host.style.height = "100dvh";
+canvas(host, { ...bs, mountKeyboard }); document.documentElement.dataset.ready = "";
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ test("React: mounts once, follows value and state, calls the latest callback, an
 			const root = createRoot(document.body.appendChild(document.createElement("div"))); flushSync(() => root.render(<StrictMode><App /></StrictMode>)); window.root = root;` },
 		bundle: true, minify: true, write: false, format: "esm", jsx: "automatic", define: { "process.env.NODE_ENV": '"development"' },
 	});
-	const page = await openPage("/blank");
+	const page = await openPage("/open");
 	try {
 		await page.run(`await import(URL.createObjectURL(new Blob([${JSON.stringify(text)}],{type:"text/javascript"})))`); await nap(100);
 		assert.equal(await page.run('return document.querySelectorAll(".bs-switch").length'), 1);

@@ -17,9 +17,9 @@ export async function collect() {
 		controls[name] = { mount: `mount${name}`, from: "bloody-svgs", source: `src/components/${file}`, parts, ...all.about, handle: { ...all.about.handle, destroy: "() takes it away and stops everything it started." } };
 	}
 	const stage = await import("../src/stage/index.js");
-	controls.Stage = { mount: "mountStage", from: "bloody-svgs/stage", source: "src/stage/index.js", parts: [], ...stage.about, handle: { destroy: "() takes it away." } };
+	controls.Stage = { mount: "mountStage", from: "bloody-svgs/stage", source: "src/stage/stage.js", parts: [], ...stage.about, handle: { destroy: "() takes it away." } };
 	const keyboard = await import("../src/keyboard/index.js");
-	controls.Keyboard = { mount: "mountKeyboard", from: "bloody-svgs/keyboard", source: "src/keyboard/index.js", parts: [], ...keyboard.about, handle: { ...keyboard.about.handle, destroy: "() takes it away." } };
+	controls.Keyboard = { mount: "mountKeyboard", from: "bloody-svgs/keyboard", source: "src/keyboard/keyboard.js", parts: [], ...keyboard.about, handle: { ...keyboard.about.handle, destroy: "() takes it away." } };
 	const parts = {};
 	for (const file of readdirSync(new URL("src/parts/", root)).sort()) {
 		if (file === "index.js") continue;
@@ -46,6 +46,10 @@ export const flat = (scheme) => (name) => { const v = tokens[name].value, two = 
 /** Every file `npm run build` writes. */
 export async function files() {
 	const out = { "catalogue.json": `${JSON.stringify(await collect(), null, "\t")}\n`, ...boards() }, light = flat("light"), dark = flat("dark");
+	// The same files again, in the forms a package may hand to a build that makes one script. See whole.js beside each.
+	const drawn = { plain: read("src/keyboard/boards/plain.svg"), ...Object.fromEntries(Object.entries(boards()).map(([path, svg]) => [path.slice(path.lastIndexOf("/") + 1, -4), svg])) };
+	out["src/keyboard/boards.json"] = `${JSON.stringify(drawn, null, "\t")}\n`;
+	out["src/stage/feel.json"] = `${JSON.stringify({ base64: readFileSync(new URL("src/stage/feel.wasm", root)).toString("base64") })}\n`;
 	const vars = (get) => ["ink", "yours", "paper"].map((n) => `--bs-${n}:${get(n)}`).join(";"), look = motion.split("\n").filter((line) => /^\.bs-art/.test(line) && !/later/.test(line)).join("\n");
 	for (const [name, { shows, art: shapes }] of Object.entries(art)) {
 		const still = shapes.replace(/<(?:path|circle|rect)[^>]*class="[^"]*\blater\b[^"]*"[^>]*\/>/g, (el) => (/m-write/.test(el) ? el : ""));

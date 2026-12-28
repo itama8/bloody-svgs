@@ -1,3 +1,4 @@
+import { dress, sheet } from '../parts/host.js';
 import { createPhoneKeyboardTyping, pageKeys } from './typing.js';
 import { stepCaret, revealCaret } from './caret.js';
 import { createEmojiPanel, emojiStyles } from './emoji.js';
@@ -228,12 +229,18 @@ export function mountBoard(host, {
 	restoreFocus,
 } = {}) {
 	const emojiPanel = !layout || Boolean(layout.pages['emoji-keys']);
-	const parse = text => document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
-	const artwork = parse(layout ? layout.pages.letters : source);
 	// A destroyed keyboard leaves its emptied root behind, and an element can only be given one.
 	const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-	root.innerHTML = `<style>${styles}</style>
-		${externalLauncher ? '' : '<button class="launcher" type="button" aria-label="Open keyboard" aria-controls="panel"></button>'}
+	root.adoptedStyleSheets = [];
+	const given = new Set(), wear = css => { if (!given.has(css)) { given.add(css); sheet(root, css); } };
+	wear(styles);
+	/** An SVG's own CSS goes in with ours, since a page may refuse a `<style>`. */
+	const parse = text => {
+		const svg = document.importNode(new DOMParser().parseFromString(text.replaceAll(' style="', ' data-css="').replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => { wear(css); return ''; }), 'image/svg+xml').documentElement, true);
+		return dress(svg);
+	};
+	const artwork = parse(layout ? layout.pages.letters : source);
+	root.innerHTML = `${externalLauncher ? '' : '<button class="launcher" type="button" aria-label="Open keyboard" aria-controls="panel"></button>'}
 		<section class="panel" id="panel" aria-label="Keyboard" inert>
 			<div class="surface">
 				<div class="composer">
@@ -373,7 +380,8 @@ export function mountBoard(host, {
 			// How much of the bottom the panel leaves to the keys, as a share of the width.
 			deck.style.setProperty('--emoji-foot', `${(tall - Math.min(...[...keys.values()].map(key => key.y)) + 5) / 4}%`);
 			const icons = document.createElementNS(svgNamespace, 'svg');
-			for (const [name, value] of Object.entries({ width: 0, height: 0, 'aria-hidden': 'true', style: 'position: absolute' })) icons.setAttribute(name, value);
+			for (const [name, value] of Object.entries({ width: 0, height: 0, 'aria-hidden': 'true'})) icons.setAttribute(name, value);
+			icons.style.position = 'absolute';
 			// The panel's category icons are in the built-in artwork, whichever keys are on show.
 			icons.append(parse(source).querySelector('defs'));
 			panel.append(icons);

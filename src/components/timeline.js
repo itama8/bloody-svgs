@@ -1,8 +1,7 @@
+import { Bead } from "../parts/bead.js";
 import { calm, clamp, f, feel } from "../parts/feel.js";
 import { esc, scope } from "../parts/host.js";
-import { Dots, ROOM, Volume } from "../parts/liquid.js";
 import { Spring } from "../parts/motion.js";
-import { Drop, lobes } from "../parts/shapes.js";
 
 export const about = {
 	use: "Going back over a conversation: every exchange along a line, and under it the draft it made. Which exchange you see and which draft you see are chosen apart.",
@@ -84,27 +83,14 @@ export function mountTimeline(host, { steps, value = steps[0]?.id ?? null, draft
 	el.setAttribute("role", "group"); el.setAttribute("aria-label", label);
 	el.innerHTML = '<div class="track"><svg class="strand" aria-hidden="true"><path/></svg></div><span class="say" role="status"></span>';
 	const [track, say] = el.children, strand = track.querySelector("path");
-	/** A bead that lies at one place in a row, and runs along it. */
-	const bead = (y, r) => {
-		const drop = new Drop(), size = new Spring(0, 0.3, 0.7), dots = new Dots(s, track, null), volume = new Volume((along, up, high = 0) => [drop.a.x + along, y + high / 2 - up]);
-		return {
-			drop, dots, x: 0,
-			to(x) { size.to = x === undefined ? 0 : 1; if (x === undefined) return; this.x = x; size.x < 0.1 ? drop.put(x - r, x + r) : drop.go(x - r, x + r); dots.words = [[x, y, 5, 3]]; },
-			put(x) { if (x === undefined) return; this.x = x; drop.put(x - r, x + r); dots.words = [[x, y, 5, 3]]; },
-			step(dt) {
-				const moving = [drop.step(dt), size.step(dt)].some(Boolean), long = Math.max(0, drop.b.x - drop.a.x), now = r * clamp(size.x, 0, 1.1) * Math.min(1, (2 * r) / Math.max(2 * r, long)) ** 0.3;
-				return dots.step(dt, volume.set(long, 24, (k) => (now < 1 ? 0 : 2 * lobes((k / 23) * long - now, long - 2 * now, now, now, now * 0.5)), ((Math.PI * r * r) / ROOM) * clamp(size.x, 0, 1))) || moving;
-			},
-		};
-	};
-	const talk = bead(TALK, 14), under = bead(DRAFT, 10);
-	let rows = [], ghost, centres = [], wide = 0, seen = true, ripple;
+	const talk = new Bead(s, track, { r: 14, across: TALK, level: true }), under = new Bead(s, track, { r: 10, across: DRAFT, level: true });
+	let rows = [], ghost, centres = [], wide = 0, ripple;
 
 	const find = (list, id, what) => { if (id === null) return -1; const i = list.findIndex((it) => it.id === id); if (i < 0) throw new RangeError(`Timeline has no step "${id}"`); if (what === "draft" && !list[i].draft) throw new RangeError(`Step "${id}" has no draft`); return i; };
 	const known = (name) => { if (!mark && !Object.hasOwn(looks, name)) throw new RangeError(`No look "${esc(name)}". There are ${Object.keys(looks).join(", ")}`); return name; };
 	/** Draws one row's marks as they are now. A chosen one is light where the liquid lies under it. */
 	const paint = (row, i) => {
-		const shown = (kind, on, y, wet) => `<g transform="translate(0 ${y})" style="color:color-mix(in srgb,var(--bs-${wet ? "on" : "yours"}) ${f(clamp(on, 0, 1) * 100)}%,var(--bs-ink))">${mark ? mark(kind, row.step, clamp(on, 0, 1)) : looks[look][kind](on, i)}</g>`;
+		const shown = (kind, on, y, wet) => `<g transform="translate(0 ${y})" color="color-mix(in srgb,var(--bs-${wet ? "on" : "yours"}) ${f(clamp(on, 0, 1) * 100)}%,var(--bs-ink))">${mark ? mark(kind, row.step, clamp(on, 0, 1)) : looks[look][kind](on, i)}</g>`;
 		row.marks.innerHTML = `<g transform="translate(0 ${TALK}) scale(${f(Math.max(0, row.in.x))}) translate(0 ${-TALK})">${shown("step", row.step_.x, TALK, !pending)}${row.step.draft ? shown("draft", row.draft_.x, DRAFT, true) : ""}</g>`;
 	};
 	/** The line between the marks. It lifts over the bead as that runs, and rings where a draft was picked. */
@@ -131,6 +117,9 @@ export function mountTimeline(host, { steps, value = steps[0]?.id ?? null, draft
 		line();
 		return busy || Boolean(ripple);
 	});
+	talk.wake = under.wake = wake;
+	/** The dots draw closer behind a mark. */
+	const lit = () => { for (const it of [talk, under]) it.dots.words = it.x === undefined ? [] : [[it.x, it.across, 5, 3]]; };
 	const measure = () => { wide = track.clientWidth; centres = [...rows.map((row) => row.el), ...(ghost ? [ghost] : [])].map((it) => it.offsetLeft + it.offsetWidth / 2); };
 	const places = () => { const at = steps.findIndex((it) => it.id === value), on = steps.findIndex((it) => it.id === draft); return [centres[pending ? steps.length : at], centres[on], at, on]; };
 	const reveal = (x) => { if (x !== undefined && el.scrollWidth > el.clientWidth) el.scrollLeft = x - el.clientWidth / 2; };
@@ -175,8 +164,8 @@ export function mountTimeline(host, { steps, value = steps[0]?.id ?? null, draft
 			row.in.to = 1; row.step_.to = i === at ? 1 : 0; row.draft_.to = i === on ? 1 : 0; row.wet = false;
 			for (const b of row.el.querySelectorAll("button")) { b.setAttribute("aria-pressed", String(i === (b.dataset.kind === "step" ? at : on))); b.setAttribute("aria-disabled", String(Boolean(pending))); }
 		});
-		talk.to(x); under.to(y);
-		talk.dots.flow = pending && seen ? 0.25 : 0;
+		talk.to(x); under.to(y); lit();
+		talk.is(pending ? "working" : "here");
 		el.setAttribute("aria-busy", String(Boolean(pending)));
 		const words = pending ? (pending === true ? "An answer is on its way" : pending) : "";
 		if (say.textContent !== words) say.textContent = words;
@@ -196,8 +185,7 @@ export function mountTimeline(host, { steps, value = steps[0]?.id ?? null, draft
 	};
 	try { check({ steps, value, draft, look }); } catch (error) { s.end(); throw error; }
 	build(false); settle(); reveal(places()[0]);
-	s.resize(track, () => { if (track.clientWidth === wide) return; measure(); const [x, y] = places(); talk.put(x); under.put(y); wake(); });
-	s.seen(el, (now) => { seen = now; talk.dots.flow = pending && seen ? 0.25 : 0; wake(); });
+	s.resize(track, () => { if (track.clientWidth === wide) return; measure(); const [x, y] = places(); talk.put(x); under.put(y); lit(); wake(); });
 	s.on(el, "keydown", (e) => {
 		const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key], kind = e.target.dataset?.kind;
 		if (!way || !kind) return;

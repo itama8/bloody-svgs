@@ -15,6 +15,11 @@ export const icons = {
 	plus: '<path d="M12 5v14M5 12h14"/>',
 	map: '<path d="M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20ZM9 4v13.500M15 6.500V20"/>',
 	menu: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+	undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>',
+	bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.500 11v5M13.500 11v5"/>',
+	fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+	block: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 12h8"/>',
+	stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
 	send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
 };
 /** Adds icons of your own, as the shapes inside a 24 by 24 drawing. Give it only artwork you trust: it is put in the page as it is. */

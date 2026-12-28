@@ -1,7 +1,7 @@
 import { icon } from "../icons.js";
 import { clamp, f } from "../parts/feel.js";
 import { hand } from "../parts/hand.js";
-import { esc, scope } from "../parts/host.js";
+import { dress, esc, scope } from "../parts/host.js";
 import { Dots, Volume } from "../parts/liquid.js";
 import { Spring } from "../parts/motion.js";
 import { Swell } from "../parts/shapes.js";
@@ -37,7 +37,8 @@ const css = `.bs-menu{position:relative;height:44px;width:max-content}
  * @returns {{ open(): void, close(): void, destroy(): void }} */
 export function mountMenu(host, { label, icon: sign = "plus", items, onPick = () => {} }) {
 	const s = scope(host, "menu", css), { el } = s, H = items.length * ROW + 2 * PAD, inner = (it) => `${it.icon ? icon(it.icon) : ""}${esc(it.label)}${it.key ? `<kbd>${esc(it.key)}</kbd>` : ""}`;
-	el.innerHTML = `<div class="shade"><div class="panel" style="height:${H}px"><button type="button" class="opener bs-hold" aria-haspopup="menu" aria-expanded="false">${icon(sign)}<span>${esc(label)}</span></button><div class="list" role="menu" aria-label="${esc(label)}">${items.map((it) => `<button type="button" role="menuitem" tabindex="-1">${inner(it)}</button>`).join("")}${twice(items.map((it) => `<span>${inner(it)}</span>`).join(""))}</div></div></div>`;
+	el.innerHTML = `<div class="shade"><div class="panel" data-css="height:${H}px"><button type="button" class="opener bs-hold" aria-haspopup="menu" aria-expanded="false">${icon(sign)}<span>${esc(label)}</span></button><div class="list" role="menu" aria-label="${esc(label)}">${items.map((it) => `<button type="button" role="menuitem" tabindex="-1">${inner(it)}</button>`).join("")}${twice(items.map((it) => `<span>${inner(it)}</span>`).join(""))}</div></div></div>`;
+	dress(el);
 	const panel = el.querySelector(".panel"), opener = el.querySelector(".opener"), word = opener.querySelector("span"), list = el.querySelector(".list"), buttons = [...list.querySelectorAll("button")], dry = list.querySelector(".bs-dry"), wet = list.querySelector(".bs-wet");
 	const grow = new Spring(0, 0.36, 0.55), show = new Spring(0, 0.2, 0), swell = new Swell(14), dots = new Dots(s, list, dry), volume = new Volume((y, x) => [x, y]), rowMid = (i) => PAD + ROW / 2 + i * ROW;
 	swell.size(H);

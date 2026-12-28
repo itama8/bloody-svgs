@@ -1,4 +1,4 @@
-import { style } from "../parts/host.js";
+import { dress, sheet, style } from "../parts/host.js";
 import { touchprintArtwork } from "../drawings/touchprint.js";
 
 export const about = {
@@ -109,7 +109,8 @@ export function mountTouchprints(host = document.body, options = {}) {
   document.body.append(layer);
 
   const root = layer.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>${styles}</style><div class="field"></div>`;
+  sheet(root, styles);
+  root.innerHTML = '<div class="field"></div>';
   const field = root.querySelector('.field');
 
   const active = new Map();

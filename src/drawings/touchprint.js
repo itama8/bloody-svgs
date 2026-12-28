@@ -41,7 +41,7 @@ export const touchprintArtwork = `
   <g class="echo" aria-hidden="true">
     ${ridges.map(({ d }) => `<path d="${d}" />`).join('\n    ')}
   </g>
-  ${ridges.map(({ d, i, dur }) => `<path class="ridge" pathLength="1" style="--i:${i}${dur ? `;${dur}` : ''}" d="${d}" />`).join('\n  ')}
+  ${ridges.map(({ d, i, dur }) => `<path class="ridge" pathLength="1" data-css="--i:${i}${dur ? `;${dur}` : ''}" d="${d}" />`).join('\n  ')}
   <circle class="core" cx="12" cy="12" r="1.3" />
 `;
 

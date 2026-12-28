@@ -33,6 +33,7 @@ snap.destroy();    // takes it away, with everything it started
 
 - Every control is `mount…(element, options)`. It brings its own CSS. `mountStage` and `mountKeyboard` are the ones that you have to await.
 - In React: `<Bloody mount={mountSwitch} label="Snap" value={on} onChange={setOn} />`, from `bloody-svgs/react`.
+- In a Pi Roam plugin, take the keyboard and the stage from `bloody-svgs/keyboard/whole` and `bloody-svgs/stage/whole`. [docs/sushi.md](docs/sushi.md) has the rest.
 - Dark and light follow the page's `color-scheme`. If your app switches by hand, call `repaint()` after.
 - Labels may be anything a person typed. `rider`, `under` and added artwork are markup, so give them only what you trust.
 
@@ -47,7 +48,7 @@ snap.destroy();    // takes it away, with everything it started
 | `src/stage/`, `blood/` | Objects to handle, and the simulation behind them |
 | `src/keyboard/` | The keyboard, its word lists, and `layouts.json`: every phone's board as data |
 | `svg/pictures/` | Finished artwork, kept by hand |
-| `src/keyboard/boards/` but `plain.svg`, `svg/drawings/`, `svg/icons/`, `types/`, `catalogue.json` | Made by `npm run build`. Don't edit them, and do commit them. |
+| `src/keyboard/boards/` but `plain.svg`, `src/keyboard/boards.json`, `src/stage/feel.json`, `svg/drawings/`, `svg/icons/`, `types/`, `catalogue.json` | Made by `npm run build`. Don't edit them, and do commit them. |
 
 A new control is one file in `src/components/`, one line in `src/index.js`, one stand in `gallery/gallery.js` and one test.
 

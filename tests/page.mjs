@@ -6,11 +6,13 @@ import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
 const root = join(import.meta.dirname, ".."), types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
+/** What a Pi Roam page allows, the strictest place these controls have to work. A blank page has it, and a breach is an error. */
+const POLICY = "default-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'";
 export const nap = (ms) => new Promise((done) => setTimeout(done, ms));
 export async function openPage(path, { width = 1000, height = 900, dark = false, calm = false, touch = false } = {}) {
 	const server = createServer((ask, answer) => {
 		const url = new URL(ask.url, "http://x").pathname;
-		if (url === "/blank") return answer.writeHead(200, { "content-type": "text/html" }).end('<!doctype html><html data-ready><meta name="viewport" content="width=device-width"><body style="margin:0">');
+		if (url === "/blank" || url === "/open") return answer.writeHead(200, { "content-type": "text/html", ...(url === "/blank" && { "content-security-policy": POLICY }) }).end('<!doctype html><html data-ready><meta name="viewport" content="width=device-width"><body>');
 		const file = join(root, normalize(url));
 		if (!file.startsWith(root) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return answer.writeHead(404).end();
 		answer.writeHead(200, { "content-type": types[extname(file)] ?? "text/plain" }); createReadStream(file).pipe(answer);
@@ -29,7 +31,7 @@ export async function openPage(path, { width = 1000, height = 900, dark = false,
 	};
 	const send = (method, params = {}) => new Promise((done, fail) => { waiting.set(++id, (it) => (it.error ? fail(new Error(it.error.message)) : done(it.result))); socket.send(JSON.stringify({ id, method, params })); });
 	const run = async (code) => { const { result, exceptionDetails: bad } = await send("Runtime.evaluate", { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
-	await send("Runtime.enable"); await send("Page.enable");
+	await send("Runtime.enable"); await send("Page.enable"); await send("Page.addScriptToEvaluateOnNewDocument", { source: 'addEventListener("securitypolicyviolation",(e)=>console.error(`The page refuses ${e.effectiveDirective}: ${e.sample || e.blockedURI} ${e.sourceFile}:${e.lineNumber}`));addEventListener("DOMContentLoaded",()=>{if(location.pathname==="/blank")document.body.style.margin=0})' });
 	await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: touch });
 	if (touch) await send("Emulation.setTouchEmulationEnabled", { enabled: true });
 	await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: calm ? "reduce" : "no-preference" }] });

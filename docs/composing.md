@@ -56,6 +56,7 @@ pours, and a state that needs you.
 | Liquid in a shape you can give as a row of heights | `Volume` and `Dots` | slider |
 | Liquid that fills from a point and drains away | `Tank` | work-button, vessel, switch |
 | Liquid lying under the chosen one, that runs to the next | `Swell` | nav, menu |
+| A bead that says what is happening somewhere: working, ask, stopped | `Bead` | tasks, talk |
 | A bead that marks a place, whose front runs ahead | `Drop` | steps, spot-menu |
 | A liquid edge that leans and rings as it stops | `front` | slider |
 | Words on top of liquid | `twice`, `part`, `wordsIn` | nav |
@@ -71,6 +72,7 @@ pours, and a state that needs you.
 - Text goes in through `esc()` or `textContent`.
 - It rests when nothing is happening, and holds still for a person who asked for less movement. The parts do this for you.
 - What never rests, such as something working, uses `s.seen` so it stops off screen. See mark.js.
+- It works on a page as strict as Pi Roam's: no `<style>`, no `style="…"` in markup, no `import()`. Write `data-css` and call `dress`.
 - No colours, no easing and no timers of its own.
 
 ## Traps

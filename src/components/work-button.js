@@ -18,10 +18,10 @@ export const about = {
 	example: 'const work = mountWorkButton(host, { words: { ready: "Read the files", working: "Reading. Press to stop", stopped: "Stopped. Press to carry on", done: "Read" }, onChange: run });\nwork.set({ progress: 0.4 })',
 };
 const css = `.bs-work-button{width:100%}
-.bs-work-button>button{position:relative;display:block;width:100%;height:52px;border-radius:18px;background:var(--bs-well);font-weight:550;overflow:hidden}
+.bs.bs-work-button>button{position:relative;display:block;width:100%;height:52px;border-radius:18px;background:var(--bs-well);font-weight:550;overflow:hidden}
 .bs-work-button>button>div{display:grid;place-items:center}
 .bs-work-button>button[data-state=stopped]{--bs-yours-edge:var(--bs-still-edge)}
-.bs-work-button>button+button{width:auto;height:auto;margin-top:10px;background:none;border-radius:4px;color:var(--bs-quiet);font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.bs.bs-work-button>button+button{width:auto;height:auto;margin-top:10px;background:none;border-radius:4px;color:var(--bs-quiet);font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .bs-work-button>button[hidden]{visibility:hidden}`;
 
 /** @param {Element} host

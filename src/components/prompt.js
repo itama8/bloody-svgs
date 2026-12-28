@@ -14,7 +14,7 @@ export const about = {
 		value: "The draft at the start.",
 		rooms: "[{ id, label, icon?, content }]. `content` is an element of yours, which keeps its own height. With an icon it has a button. Without one, you open it.",
 		items: "[{ id, label }], what the draft is about. Each shows as a word that can be taken off.",
-		keyboard: 'Options of mountKeyboard, such as { layout: "gboard", suggest: true }, to type on our keys. Without it, a person has their own.',
+		keyboard: '{ mount: mountKeyboard, …its options }, such as { mount: mountKeyboard, layout: "gboard", suggest: true }, to type on our keys. Without it, a person has their own.',
 		onSend: "(text, items) => void or a promise. The field empties once it is done. If it fails, the draft stays and it says so.",
 		onChange: "(text) => void, as the draft changes.",
 		onItems: "(items) => void, when a person takes one off.",
@@ -26,6 +26,7 @@ export const about = {
 		setItems: "(items) changes what is attached.",
 		open: "(id | null) opens a room, or closes the one that is open.",
 		peek: "(id | null) keeps a small room up whenever no other is open, to show how work is going.",
+		badge: "(id, words | null) marks a room's button as needing you, and says so: 2 things need you.",
 		compose: "() puts the caret in the field.",
 		rest: "() makes it small again. The draft stays.",
 		send: "() sends it, as the button does.",
@@ -57,6 +58,7 @@ const REST = 52, GAP = 6, css = `.bs-prompt{position:relative;height:100%;pointe
 .bs-prompt .acts button:focus-visible{outline-offset:-3px}
 .bs.bs-prompt .acts button:hover:not(.send){background:var(--bs-well)}
 .bs.bs-prompt .acts button[aria-expanded=true]{color:var(--bs-yours)}
+.bs-prompt .acts i{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:9px;background:var(--bs-ask-mid);box-shadow:0 0 0 2px var(--bs-paper)}
 .bs-prompt .keyboard-launcher-art{width:25px}
 .bs-prompt .send .bowl{position:absolute;inset:4px;border-radius:50%;background:var(--bs-well)}
 .bs-prompt .send .bs-icon{position:relative}
@@ -73,11 +75,12 @@ const REST = 52, GAP = 6, css = `.bs-prompt{position:relative;height:100%;pointe
 .bs-prompt .keyhost{position:absolute;inset:0 ${GAP}px auto}`;
 
 /** @typedef {{ id: string, label: string }} Item */
-/** @typedef {Omit<NonNullable<Parameters<typeof import("../keyboard/index.js").mountKeyboard>[1]>, "input" | "launcher" | "onSend" | "onSize">} Keys */
+/** @typedef {typeof import("../keyboard/index.js").mountKeyboard} MountKeyboard */
+/** @typedef {{ mount: MountKeyboard } & Omit<NonNullable<Parameters<MountKeyboard>[1]>, "input" | "launcher" | "onSend" | "onSize">} Keys */
 /** `host` needs a height. The box sits at its foot and grows upward, over whatever is behind.
  * @param {Element} host
  * @param {{ label?: string, placeholder?: string | ((items: Item[]) => string), value?: string, rooms?: { id: string, label: string, icon?: string, content: HTMLElement }[], items?: Item[], keyboard?: Keys, onSend?: (text: string, items: Item[]) => void | Promise<void>, onChange?: (text: string) => void, onItems?: (items: Item[]) => void, onRoom?: (id: string | null) => void, onMove?: (open: number) => void }} [options]
- * @returns {{ set(text: string): void, setItems(items: Item[]): void, open(id: string | null): void, peek(id: string | null): void, compose(): void, rest(): void, send(): Promise<void>, useKeyboard(options: Keys | null): Promise<void>, setHaptic(ms: number): void, destroy(): void }} */
+ * @returns {{ set(text: string): void, setItems(items: Item[]): void, open(id: string | null): void, peek(id: string | null): void, badge(id: string, words: string | null): void, compose(): void, rest(): void, send(): Promise<void>, useKeyboard(options: Keys | null): Promise<void>, setHaptic(ms: number): void, destroy(): void }} */
 export function mountPrompt(host, { label = "Write a message", placeholder = "Ask…", value = "", rooms = [], items = [], keyboard: first, onSend = () => {}, onChange = () => {}, onItems = () => {}, onRoom = () => {}, onMove = () => {} } = {}) {
 	const s = scope(host, "prompt", css), { el } = s;
 	el.innerHTML = `<section class="box" aria-label="${esc(label)}"><div class="rooms"></div><div class="line"><textarea rows="1" aria-label="${esc(label)}" autocomplete="off"></textarea><div class="glance" aria-hidden="true"></div><p class="wrong" role="alert" hidden></p><div class="items"></div><div class="acts"><button type="button" class="toggle" aria-label="Keyboard" hidden></button>${rooms.filter((it) => it.icon).map((it) => `<button type="button" data-room="${esc(it.id)}" aria-label="${esc(it.label)}" aria-expanded="false">${icon(it.icon)}</button>`).join("")}<button type="button" class="send" aria-label="Send" disabled><span class="bowl"></span>${icon("send")}</button></div></div><div class="keys"><div class="keyhost"></div></div></section>`;
@@ -185,18 +188,18 @@ export function mountPrompt(host, { label = "Write a message", placeholder = "As
 	const kept = {}, keep = (name) => ({ load: () => kept[name] ?? null, save: (it) => { kept[name] = it; } });
 	async function swap(want) {
 		if (want !== wanted || want === mounted || s.signal.aborted) return;
-		let mountKeyboard;
+		const { mount, ...rest } = want ?? {};
 		if (want) {
-			({ mountKeyboard } = await import("../keyboard/index.js"));
+			if (typeof mount !== "function") throw new TypeError("Prompt: keyboard needs { mount: mountKeyboard }, from bloody-svgs/keyboard");
 			// Made once out of sight, which fetches it all, so the keys in use stay if that fails.
-			(await mountKeyboard(document.createElement("div"), { ...want, suggest: false })).destroy();
+			(await mount(document.createElement("div"), { ...rest, suggest: false })).destroy();
 			if (want !== wanted || s.signal.aborted) return;
 		}
 		const wasUp = keysUp || (composing && Boolean(want)), focused = document.activeElement === input, { selectionStart, selectionEnd, selectionDirection } = input;
 		swapping = true;
 		try {
 			keys?.finishWord(); keys?.destroy(); keys = undefined; keyhost.replaceChildren();
-			if (mountKeyboard) keys = await mountKeyboard(keyhost, { learned: keep("learned"), emoji: keep("emoji"), ...want, ...(haptic !== undefined && { haptic }), input, launcher: toggle, onSize });
+			if (mount) keys = await mount(keyhost, { learned: keep("learned"), emoji: keep("emoji"), ...rest, ...(haptic !== undefined && { haptic }), input, launcher: toggle, onSize });
 			if (s.signal.aborted) { keys?.destroy(); return; }
 			mounted = want; keysUp = false;
 			toggle.hidden = !want; el.style.setProperty("--acts", String(buttons.length + 1 + (want ? 1 : 0)));
@@ -243,7 +246,14 @@ export function mountPrompt(host, { label = "Write a message", placeholder = "As
 	return {
 		set(text) { if (text !== input.value) write(text); },
 		setItems(next) { items = next; showItems(); },
-		open, peek(id) { peeked = known(id); layout(); }, compose, rest, send, useKeyboard,
+		open, peek(id) { peeked = known(id); layout(); },
+		badge(id, words) {
+			const b = buttons.find((it) => it.dataset.room === known(id)), { label: name } = rooms.find((it) => it.id === id);
+			if (!b) throw new RangeError(`Prompt has no button for "${id}"`);
+			b.querySelector("i")?.remove(); b.setAttribute("aria-label", words ? `${name}, ${words}` : name);
+			if (words) b.append(document.createElement("i"));
+		},
+		compose, rest, send, useKeyboard,
 		setHaptic(ms) { haptic = ms; keys?.setHaptic(ms); },
 		destroy: s.end,
 	};

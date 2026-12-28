@@ -60,7 +60,32 @@ const stands = {
 		at.style.flexDirection = "column"; at.style.alignItems = "stretch";
 		const stage = add(at); stage.style.cssText = "height:620px;border-radius:18px;background:radial-gradient(color-mix(in srgb,var(--bs-ink) 24%,transparent) 1px,transparent 1.3px) 0 0/22px 22px";
 		const box = bs.mountPrompt(stage, { label: "Ask Sushi", placeholder: (items) => (items.length === 1 ? `Ask about ${items[0].label}…` : items.length ? `Ask about ${items.length} things…` : "Ask Sushi…"), items: [{ id: "a1", label: "Manhole A1" }], rooms: [{ id: "map", label: "Map", icon: "map", content: map }, { id: "more", label: "Templates", icon: "menu", content: more }], onSend: () => new Promise((done) => setTimeout(done, 1600)) });
-		bs.mountNav(add(at), { label: "Keys", items: [["", "Your own"], ["ours", "Ours"], ["gboard", "Gboard"]].map(([id, label]) => ({ id, label })), onChange: (id) => box.useKeyboard(id ? { layout: id === "ours" ? undefined : id, added: true, suggest: true } : null) });
+		bs.mountNav(add(at), { label: "Keys", items: [["", "Your own"], ["ours", "Ours"], ["gboard", "Gboard"]].map(([id, label]) => ({ id, label })), onChange: (id) => box.useKeyboard(id ? { mount: mountKeyboard, layout: id === "ours" ? undefined : id, added: true, suggest: true } : null) });
+	},
+	Tools(at) {
+		let items = [["note", "Note", "note"], ["block", "Block", "block"], ["mark", "Mark", "draw", false], ["link", "Link", "link", false], ["bin", "Delete", "bin", undefined, true], ["undo", "Undo", "undo"]].map(([id, label, icon, on, off]) => ({ id, label, icon, on, off }));
+		const tools = bs.mountTools(add(at, "fill"), { label: "Board", value: items, onPick(id) { items = items.map((it) => (it.on === undefined ? it : { ...it, on: it.id === id && !it.on })); tools.set(items); } });
+	},
+	Talk(at) {
+		const entries = [{ id: "1", who: "Mei", yours: true, text: "Is the line below MH-3 steep enough?", about: [{ id: "mh3", label: "MH-3" }] }, { id: "2", who: "Sushi", text: "From [[mh3]] to MH-4 it falls 1 in 210. It needs 1 in 180 to clean itself.", about: [{ id: "mh3", label: "MH-3" }], note: "Assumed the smallest pipe stays 225 mm." }], box = add(at, "fill");
+		const talk = bs.mountTalk(add(box), { value: { entries, state: "working", words: "Checking MH-4 to the outfall" } });
+		bs.mountNav(add(box), { label: "State", items: [["working", "Working"], ["ask", "Needs you"], ["stopped", "Stopped"], ["done", "Done"]].map(([id, label]) => ({ id, label })), onChange: (state) => talk.set({ entries, state, words: { working: "Checking MH-4 to the outfall", ask: "Which size below MH-4?", stopped: "Stopped at MH-4" }[state] }) });
+	},
+	Tasks(at) {
+		let items = [["a", "Outfall line", "Which pipe size?", "ask"], ["b", "Survey", "Row 120 of 310", "working"], ["c", "Site report", "Who is it for?", "ask"], ["d", "Pump curve", "The file won't open", "stopped"], ["e", "Weekly plan", "Monday", "later"], ["f", "Pipe table", "84 pipes", "done"]].map(([id, label, note, state]) => ({ id, label, note, state }));
+		const move = (state) => (id) => { items = items.map((it) => (it.id === id ? { ...it, state } : it)); tasks.set(items); }, tasks = bs.mountTasks(add(at, "fill"), { value: items, onLater: move("later"), onDone: move("done") });
+	},
+	Question(at) { bs.mountQuestion(add(at, "fill"), { text: "Which size below MH-4?", why: "Both carry the flow. The larger needs less slope.", choices: [{ id: "225", label: "225 mm" }, { id: "300", label: "300 mm", note: "0.4 m shallower" }], other: "Something else" }); },
+	Area(at) {
+		const box = add(at, "fill"), place = add(box); place.style.cssText = "position:relative;height:120px;margin:52px 8px 20px";
+		const says = { draft: ["Draft", "Two manholes moved", [{ id: "keep", label: "Keep" }, { id: "no", label: "Discard" }]], live: ["Live", "Checks each new photo", []], old: [undefined, "The table changed", [{ id: "again", label: "Design again" }]], working: [undefined, "Row 120 of 310", []], ask: [undefined, "Two levels disagree", []], stopped: [undefined, "Row 120 of 310", []] };
+		const look = (state) => ({ state, label: says[state][0], words: says[state][1], actions: says[state][2] }), area = bs.mountArea(place, look("draft"));
+		bs.mountNav(add(box), { label: "State", items: Object.keys(says).map((id) => ({ id, label: { old: "Old", ask: "Ask" }[id] ?? id[0].toUpperCase() + id.slice(1) })), onChange: (id) => area.set(look(id)) });
+	},
+	Cursors(at) {
+		const box = add(at, "fill"); box.style.cssText = "position:relative;height:190px;border-radius:18px;background:radial-gradient(color-mix(in srgb,var(--bs-ink) 24%,transparent) 1px,transparent 1.3px) 0 0/22px 22px";
+		const others = bs.mountCursors(box, { value: [{ id: "mei", name: "Mei", x: 50, y: 30 }, { id: "sushi", name: "Sushi", x: 130, y: 110, does: "reading MH-4" }] });
+		box.addEventListener("click", (e) => { const b = box.getBoundingClientRect(); others.set([{ id: "mei", name: "Mei", x: 50, y: 30 }, { id: "sushi", name: "Sushi", x: Math.min(b.width - 130, e.clientX - b.left), y: Math.min(b.height - 45, e.clientY - b.top), does: "reading here" }]); });
 	},
 	Tile(at) { bs.mountTile(add(at), { drawing: "scan", label: "Inventory" }); bs.mountTile(add(at), { drawing: "helper", label: "Helper" }); bs.mountTile(add(at), { drawing: "jars", label: "Savings", coming: true }); },
 	Switch(at) { at.style.display = "block"; for (const [label, value] of [["Snap things into line", true], ["Show who is here", false], ["Show where fingers land", false]]) bs.mountSwitch(add(at), { label, value, onChange: (on) => label.includes("fingers") && prints.setEnabled(on) }); },

@@ -1,7 +1,7 @@
 import { icon } from "../icons.js";
 import { clamp, feel, f } from "../parts/feel.js";
 import { hand } from "../parts/hand.js";
-import { esc, scope } from "../parts/host.js";
+import { dress, esc, scope } from "../parts/host.js";
 import { Dots, Volume } from "../parts/liquid.js";
 import { Spring } from "../parts/motion.js";
 import { lobes } from "../parts/shapes.js";
@@ -29,7 +29,8 @@ const css = `.bs-spot-menu{position:relative;height:100%;min-height:240px;cursor
 export function mountSpotMenu(host, { label, items, onPick = () => {} }) {
 	const s = scope(host, "spot-menu", css), { el } = s, many = items.length;
 	el.classList.add("bs-hold"); el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", `${label}. Enter opens a menu, arrows choose.`);
-	el.innerHTML = `${items.map((it) => `<div>${icon(it.icon)}${esc(it.label)}</div>`).join("")}<output style="position:absolute;opacity:0" aria-live="polite"></output>`;
+	el.innerHTML = `${items.map((it) => `<div>${icon(it.icon)}${esc(it.label)}</div>`).join("")}<output data-css="position:absolute;opacity:0" aria-live="polite"></output>`;
+	dress(el);
 	const dots = new Dots(s, el), petals = [...el.querySelectorAll(":scope > div")], said = el.querySelector("output");
 	const grow = new Spring(0, 0.36, 0.6), core = new Spring(0, 0.3, 0.6), reach = new Spring(0, 0.3, 0.5), size = new Spring(0, 0.3, 0.6), turn = new Spring(0, 0.3, 0.3);
 	let cx = 0, cy = 0, open = false, at = -1, back = 0, stays = false;
