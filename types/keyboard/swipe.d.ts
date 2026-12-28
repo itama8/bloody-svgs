@@ -1,4 +1,4 @@
-export declare function createWords(text: any): any[];
+export { createWords } from './words.js';
 export declare const swipeWeights: {
     reach: number;
     letters: number;

@@ -6,6 +6,7 @@ import { createEmojiSearch, parseEmoji, withTone } from "../src/keyboard/emoji.j
 import { createLearner, reorder } from "../src/keyboard/learn.js";
 import { createSuggestions, createTyped, withOwn } from "../src/keyboard/suggest.js";
 import { createSwipe, createWords } from "../src/keyboard/swipe.js";
+import { wordIndex } from "../src/keyboard/words.js";
 import { createPhoneKeyboardTyping, wordStart } from "../src/keyboard/typing.js";
 
 const read = (path) => readFile(new URL(`../src/keyboard/${path}`, import.meta.url), "utf8");
@@ -204,6 +205,22 @@ test('a word missing from the list is offered after two uses', async () => {
 	assert.ok(!suggest.typed('chainm').includes('Chainmap'));
 	suggest.note({ word: 'Chainmap', words: [], outcome: 'typed' });
 	assert.equal(suggest.typed('chainm')[0], 'Chainmap');
+});
+
+test('keyboards share one word list, read in slices, and keep what they learn to themselves', async () => {
+	const text = await read('english.txt'), made = () => createSuggestions(text, [], createLearner());
+	let longest = 0, last = performance.now();
+	const clock = setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; }, 1);
+	const one = made(), two = made();
+	await Promise.all([one.ready, two.ready]);
+	clearInterval(clock);
+	assert.ok(longest < 60, `held up the page for ${longest} ms`);
+	assert.equal(wordIndex(text), wordIndex(text));
+	for (const it of [one, two]) it.layout(centres);
+	for (let i = 0; i < 2; i++) one.note({ word: 'Chainmap', words: [], outcome: 'typed' });
+	const path = [...'chainmap'].map(letter => centres[letter]);
+	assert.equal(one.typed('chainma')[0], 'Chainmap'); assert.equal(one.swipe(path)[0], 'Chainmap');
+	assert.ok(!two.typed('chainma').includes('Chainmap')); assert.ok(!two.swipe(path).includes('Chainmap'));
 });
 
 test('a word spelled out after a swipe is taken back can be swiped next time', async () => {

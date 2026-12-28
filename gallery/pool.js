@@ -64,7 +64,8 @@ export function mountPool(host, start) {
 	const wake = s.clock((dt) => {
 		age += dt;
 		if (now === "stop" && age > 1.4 && !dots.frozen) { dots.tone = "still"; dots.frozen = true; }
-		return dots.step(dt, volume) || (!line && !dots.frozen && age < 3);
+		if (now === "stop" && calm.matches && !dots.frozen) { dots.tone = "still"; dots.step(dt, volume); dots.frozen = true; }
+		return dots.step(dt, volume) || (!calm.matches && !line && !dots.frozen && age < 3);
 	});
 	/** Lays the liquid out in the shape of an icon. */
 	const shape = (mask) => {

@@ -2,8 +2,11 @@
  * `text` is english.txt or a promise of it. `own` holds words from the person's work, which would
  * otherwise lose to common ones: a swiped "pipes" reads as "press". Everything runs on the device.
  */
-import { createWords, createSwipe } from './swipe.js';
+import { createSwipe } from './swipe.js';
 import { reorder } from './learn.js';
+import { entryOf, indexNow, wordIndex } from './words.js';
+
+export { withOwn } from './words.js';
 
 export const typedWeights = { common: .045, slip: 1.1, wrong: 4, extra: 2.6, missing: 2.2, swapped: 1.8, unfinished: .5, left: .16 };
 
@@ -13,11 +16,9 @@ export function createTyped(entries, centres, weights = typedWeights) {
 	const letter = k => centres[String.fromCharCode(97 + k)];
 	for (let a = 0; a < 26; a++) for (let b = 0; b < 26; b++)
 		slip[a * 26 + b] = Math.min(w.wrong, w.slip * ((letter(a)[0] - letter(b)[0]) ** 2 + (letter(a)[1] - letter(b)[1]) ** 2));
-	const plain = word => Uint8Array.from(word.toLowerCase().replace(/[^a-z]/g, ''), char => char.charCodeAt(0) - 97);
-	const groups = Array.from({ length: 26 }, () => []);
-	for (const { word, common } of entries) { const letters = plain(word); if (letters.length) groups[letters[0]].push({ word, common, letters }); }
+	const groups = indexNow(entries).byFirst.slice();
 	function read(text, count = 4) {
-		const typed = plain(text), n = typed.length;
+		const typed = entryOf(text).letters, n = typed.length;
 		if (!n) return [];
 		const best = [];
 		let floor = -Infinity, rows = [0, 1, 2].map(() => new Float32Array(n + 1));
@@ -54,50 +55,39 @@ export function createTyped(entries, centres, weights = typedWeights) {
 	}
 	/** A new word, kept in order because reading stops at the first word too rare to win. */
 	function add(word, common) {
-		const letters = plain(word), group = groups[letters[0]];
-		if (!letters.length || group.some(entry => entry.word === word)) return;
-		const at = group.findIndex(entry => entry.common < common);
-		group.splice(at < 0 ? group.length : at, 0, { word, common, letters });
+		const entry = entryOf(word, common), first = entry.letters[0], group = groups[first];
+		if (!entry.letters.length || group.some(other => other.word === word)) return;
+		const at = group.findIndex(other => other.common < common);
+		// The group is shared with other keyboards, so this one gets its own.
+		groups[first] = group.toSpliced(at < 0 ? group.length : at, 0, entry);
 	}
 	return { read, add };
 }
 
-const ownCommon = 165;
 const learnedCommon = 120;
 
-/** Lifts known words and adds new ones, keeping the list in order. */
-export function withOwn(entries, own) {
-	const lift = new Map(own.map(word => [word.toLowerCase(), word]));
-	const kept = entries.map(entry => {
-		if (!lift.delete(entry.word.toLowerCase())) return entry;
-		return { word: entry.word, common: Math.max(entry.common, ownCommon) };
-	});
-	for (const word of lift.values()) if (/^[A-Za-z']+$/.test(word)) kept.push({ word, common: ownCommon });
-	return kept.sort((a, b) => b.common - a.common);
-}
-
 export function createSuggestions(text, own = [], learner = null) {
-	let entries, listed, swipe, typed, shape;
+	let index, taught = new Set(), swipe, typed, shape;
 	// Names and terms the list lacks. Two uses make a word worth offering.
 	function teach(word) {
-		if (!swipe || !word || word.length < 2 || !/^[A-Za-z']+$/.test(word) || listed.has(word.toLowerCase())) return;
-		listed.add(word.toLowerCase());
+		if (!swipe || !word || word.length < 2 || !/^[A-Za-z']+$/.test(word) || index.listed.has(word.toLowerCase()) || taught.has(word.toLowerCase())) return;
+		taught.add(word.toLowerCase());
 		swipe.add(word, learnedCommon);
 		typed.add(word, learnedCommon);
 	}
 	const teachAll = () => learner?.known().forEach(teach);
 	learner?.onRestore(teachAll);
-	const ready = Promise.resolve(text).then(value => { entries = withOwn(createWords(value), own); });
+	const ready = Promise.resolve(text).then(value => wordIndex(value, own)).then(value => { index = value; });
 	return {
 		ready,
-		/** Letter centres in key widths. Cheap to repeat; only a new shape rebuilds the index. */
+		/** Letter centres in key widths. Cheap to repeat, and cheap for a new shape. */
 		layout(centres) {
 			const next = Object.values(centres).flat().map(n => Math.round(n * 20)).join();
-			if (!entries || next === shape) return;
+			if (!index || next === shape) return;
 			shape = next;
-			swipe = createSwipe(entries, centres);
-			typed = createTyped(entries, centres);
-			listed = new Set(entries.map(entry => entry.word.toLowerCase()));
+			swipe = createSwipe(index, centres);
+			typed = createTyped(index, centres);
+			taught = new Set();
 			teachAll();
 		},
 		get usable() { return Boolean(swipe); },

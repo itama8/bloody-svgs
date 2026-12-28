@@ -10,14 +10,14 @@ const keys = await mountKeyboard(host, { layout: "gboard", suggest: true, onSend
 keys.open();
 ```
 
-The host needs a height. The keyboard sits at its foot. With `input` it types into a field of yours and sends that field
+To have it there the moment somebody asks, call `loadKeyboard` early with the same options. The host needs a height. The keyboard sits at its foot. With `input` it types into a field of yours and sends that field
 `input` events. `catalogue.json` has every option. To write to an assistant with it, use `mountPrompt`, which makes room for the keys.
 
 ## The boards
 
 | `layout` | Pages |
 | --- | --- |
-| none: ours | Letters, numbers, engineering symbols, more symbols, and every emoji with search |
+| none: Bloody, our own | Letters, numbers, engineering symbols, more symbols, and every emoji with search |
 | `ios`, `gboard`, `swiftkey` | Letters, both symbol pages, and one screen of emoji |
 | `samsung` | Letters, the first symbol page, and one screen of emoji |
 | `sogou` | Letters |

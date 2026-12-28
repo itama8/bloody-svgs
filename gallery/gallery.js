@@ -35,8 +35,10 @@ for (const [name, it] of shown("controls")) {
 	// The stage's own cards are the objects below.
 	if (name === "Stage") continue;
 	const file = it.source.split("/").at(-1).replace(".js", "");
+	// All asked for at once, so that no card waits for the one before it to be fetched.
+	const coming = !ask.has("examples") && stands.includes(file) ? import(`./stands/${file}.js`) : undefined; coming?.catch(() => {});
 	cards.push([name, async () => {
-		const own = !ask.has("examples") && stands.includes(file) ? await import(`./stands/${file}.js`) : undefined;
+		const own = await coming;
 		await card(name, it.example, own ? own.default : async (at) => {
 			// Straight from its file, so it shows before anybody has added it to index.js.
 			const from = name === "Keyboard" ? "../src/keyboard/index.js" : `../${it.source}`, box = add(at, "fill");

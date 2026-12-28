@@ -4,6 +4,7 @@ import { scope } from "../parts/host.js";
 import { mountBoard } from "./board.js";
 import { createLearner } from "./learn.js";
 import { createSuggestions } from "./suggest.js";
+import { wordIndex } from "./words.js";
 
 export { suggestionHeight } from "./board.js";
 
@@ -43,23 +44,36 @@ function read(url) {
 	return fetched.get(url);
 }
 
+const parsed = new Map();
+/** The artwork a board needs, and `get` for the rest of its files. */
+async function gather({ layout, added = false, files }) {
+	const get = async (name) => { const at = typeof files === "function" ? files(name) : new URL(name, new URL(files, document.baseURI)); return at.text ?? read(new URL(at, document.baseURI).href); };
+	const board = (name) => get(`boards/${name}.svg`);
+	if (!layout) return { get, artwork: await board("plain") };
+	const text = await get("layouts.json");
+	if (!parsed.has(text)) parsed.set(text, JSON.parse(text));
+	const { keyboards } = parsed.get(text), it = keyboards.find(({ id }) => id === layout);
+	if (!it) throw new Error(`Keyboard: no layout "${layout}". There are ${keyboards.map(({ id }) => id).join(", ")}.`);
+	const ours = added ? (it.added ?? []).map(({ page }) => page) : [], panel = ours.includes("emoji-keys");
+	// The panel has every emoji, so the one screen of them that was drawn is not needed.
+	const names = ["letters", ...(it.pages ?? []).map(({ page }) => page).filter((page) => !(panel && page === "emoji")), ...ours];
+	const [artwork, ...drawn] = await Promise.all([panel ? board("plain") : undefined, ...names.map((name) => board(name === "letters" ? layout : `${layout}-${name}`))]);
+	return { get, artwork, pages: Object.fromEntries(names.map((name, i) => [name, drawn[i]])) };
+}
+/** Fetches what a keyboard will need and gets its words ready, before anybody asks for it. Takes the options of mountKeyboard.
+ * @param {{ layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou", added?: boolean, suggest?: boolean, words?: string[], files: string | URL | ((name: string) => string | URL | { text: string }) }} options
+ * @returns {Promise<void>} */
+export async function loadKeyboard(options) {
+	const { get } = await gather(options);
+	if (options.suggest) await wordIndex(await get("english.txt"), options.words);
+}
+
 /** Like the stage this waits, since it fetches its artwork first. `host` needs a height: the keyboard sits at its foot.
  * @param {Element} host
  * @param {{ layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou", added?: boolean, suggest?: boolean, words?: string[], learned?: { load(): any, save(kept: any): void }, emoji?: { load(): any, save(kept: any): void }, input?: HTMLInputElement | HTMLTextAreaElement, launcher?: HTMLElement, haptic?: number, onSend?: (text: string) => void | Promise<void>, onSize?: (rect: DOMRect | null) => void, files: string | URL | ((name: string) => string | URL | { text: string }) }} options
  * @returns {Promise<{ open(focus?: boolean): void, close(): void, setHaptic(ms: number): void, finishWord(): void, refreshWords(): void, heightFor(width: number): number, destroy(): void }>} */
 export async function mountKeyboard(host, { layout, added = false, suggest = false, words = [], learned, emoji, input, launcher, haptic = 0, onSend, onSize, files }) {
-	const get = async (name) => { const at = typeof files === "function" ? files(name) : new URL(name, new URL(files, document.baseURI)); return at.text ?? read(new URL(at, document.baseURI).href); };
-	const board = (name) => get(`boards/${name}.svg`);
-	let artwork, pages;
-	if (layout) {
-		const { keyboards } = JSON.parse(await get("layouts.json")), it = keyboards.find(({ id }) => id === layout);
-		if (!it) throw new Error(`Keyboard: no layout "${layout}". There are ${keyboards.map(({ id }) => id).join(", ")}.`);
-		const ours = added ? (it.added ?? []).map(({ page }) => page) : [], panel = ours.includes("emoji-keys");
-		// The panel has every emoji, so the one screen of them that was drawn is not needed.
-		const names = ["letters", ...(it.pages ?? []).map(({ page }) => page).filter((page) => !(panel && page === "emoji")), ...ours];
-		if (panel) artwork = await board("plain");
-		pages = Object.fromEntries(await Promise.all(names.map(async (name) => [name, await board(name === "letters" ? layout : `${layout}-${name}`)])));
-	} else artwork = await board("plain");
+	const { get, artwork, pages } = await gather({ layout, added, files });
 	const s = scope(host, "keyboard", ".bs-keyboard{position:relative;height:100%}");
 	const { launcherRect, haptics, destroy, ...handle } = mountBoard(s.el, {
 		artwork, layout: pages && { id: layout, pages }, input, launcher, haptic, emojiMemory: emoji,
