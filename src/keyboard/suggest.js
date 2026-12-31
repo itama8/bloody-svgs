@@ -86,7 +86,7 @@ export function createSuggestions(text, own = [], learner = null) {
 		typed.add(word, learnedCommon);
 	}
 	const teachAll = () => learner?.known().forEach(teach);
-	learner?.onRestore(teachAll);
+	const forget = learner?.onRestore(teachAll);
 	const ready = Promise.resolve(text).then(value => { entries = withOwn(createWords(value), own); });
 	return {
 		ready,
@@ -103,6 +103,8 @@ export function createSuggestions(text, own = [], learner = null) {
 		get usable() { return Boolean(swipe); },
 		swipe: (points, previous, count = 3) => reorder(swipe.read(points, 12), learner, previous).slice(0, count).map(entry => entry.word),
 		typed: (word, previous) => reorder(typed.read(word, 8), learner, previous).slice(0, 3).map(entry => entry.word),
+		/** The learner may outlive this keyboard. */
+		destroy() { forget?.(); },
 		/** Tell the learner how a word turned out. */
 		note(event) { teach(learner?.note(event)); },
 	};

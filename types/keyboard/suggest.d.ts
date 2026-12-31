@@ -31,6 +31,8 @@ export declare function createSuggestions(text: any, own?: any[], learner?: any)
     readonly usable: boolean;
     swipe: (points: any, previous: any, count?: number) => any;
     typed: (word: any, previous: any) => any;
+    /** The learner may outlive this keyboard. */
+    destroy(): void;
     /** Tell the learner how a word turned out. */
     note(event: any): void;
 };

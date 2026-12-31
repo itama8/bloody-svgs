@@ -206,6 +206,15 @@ test('a word missing from the list is offered after two uses', async () => {
 	assert.equal(suggest.typed('chainm')[0], 'Chainmap');
 });
 
+test('keyboards that share a learner learn from each other, until one is gone', async () => {
+	const learner = createLearner(), [one, two, gone] = [0, 1, 2].map(() => createSuggestions('the 200\nchart 120\n', [], learner));
+	for (const it of [one, two, gone]) { await it.ready; it.layout(centres); }
+	gone.destroy();
+	for (let i = 0; i < 2; i++) one.note({ word: 'Chainmap', words: [], outcome: 'typed' });
+	assert.equal(two.typed('chainm')[0], 'Chainmap');
+	assert.ok(!gone.typed('chainm').includes('Chainmap'));
+});
+
 test('a word spelled out after a swipe is taken back can be swiped next time', async () => {
 	const suggest = createSuggestions('the 200\nlocalist 45\n', [], createLearner());
 	await suggest.ready;

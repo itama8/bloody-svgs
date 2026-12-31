@@ -32,7 +32,8 @@ export function createLearner({ load = () => null, save = () => {}, record = () 
 		get on() { return on; },
 		set on(value) { on = value; },
 		restore,
-		onRestore(listener) { listeners.add(listener); },
+		/** Told when there are words to teach: a profile came in, or a word is newly known. Answers with what ends that. */
+		onRestore(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
 		/** How much to raise each candidate, given the word before and what it is up against. */
 		lift(word, previous, rivals) {
 			if (!on) return 0;
@@ -59,7 +60,9 @@ export function createLearner({ load = () => null, save = () => {}, record = () 
 			if (event.previous) count(pairs, `${event.previous} ${key}`, limits.pairs);
 			if (event.outcome === 'picked') count(swaps, `${event.words[0].toLowerCase()} ${key}`, limits.swaps);
 			save({ words: [...words], pairs: [...pairs], swaps: [...swaps] });
-			return before < 2 && seen > 1 ? event.word : null;
+			if (before >= 2 || seen < 2) return null;
+			for (const listener of listeners) listener();
+			return event.word;
 		},
 	};
 }
