@@ -47,3 +47,8 @@ the hold follow the simulation on blood-lang.org (`site/app/ex_finale_ink.blood`
   None of it is here.
 - The phone boards are drawn by us, in our own line and with our own icons, from the layouts of the keyboards they are named after.
   Their names belong to their owners, who have no part in this. `src/keyboard/layouts.json` lists where each layout was read.
+
+## The gallery
+
+The GitHub mark in `gallery/index.html` is from [Octicons](https://github.com/primer/octicons), MIT, Copyright (c) GitHub Inc.
+The mark itself is GitHub's trademark, and is there only to link to this repository.

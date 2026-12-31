@@ -20,6 +20,9 @@ export const icons = {
 	fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
 	block: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 12h8"/>',
 	stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+	code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>',
+	drop: '<path d="M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z"/>',
+	moon: '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/>',
 	send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
 };
 /** Adds icons of your own, as the shapes inside a 24 by 24 drawing. Give it only artwork you trust: it is put in the page as it is. */

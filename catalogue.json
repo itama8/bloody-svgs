@@ -894,6 +894,9 @@
 		"fit",
 		"block",
 		"stop",
+		"code",
+		"drop",
+		"moon",
 		"send"
 	],
 	"pictures": {

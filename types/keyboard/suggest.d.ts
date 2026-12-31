@@ -1,3 +1,4 @@
+export { withOwn } from './words.js';
 export declare const typedWeights: {
     common: number;
     slip: number;
@@ -22,11 +23,9 @@ export declare function createTyped(entries: any, centres: any, weights?: {
     read: (text: any, count?: number) => any[];
     add: (word: any, common: any) => void;
 };
-/** Lifts known words and adds new ones, keeping the list in order. */
-export declare function withOwn(entries: any, own: any): any;
 export declare function createSuggestions(text: any, own?: any[], learner?: any): {
     ready: Promise<void>;
-    /** Letter centres in key widths. Cheap to repeat; only a new shape rebuilds the index. */
+    /** Letter centres in key widths. Cheap to repeat, and cheap for a new shape. */
     layout(centres: any): void;
     readonly usable: boolean;
     swipe: (points: any, previous: any, count?: number) => any;

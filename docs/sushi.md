@@ -2,8 +2,6 @@
 
 Every control here has been run in a plugin on Pi Roam 1.11.0, and under Sushi's own board styles. None of it is in Sushi yet.
 
-[gallery/canvas.html](../gallery/canvas.html) is a small canvas with all of it together, to try first. The work in it is scripted.
-
 ## Getting it in
 
 Add `"bloody-svgs": "github:itama8/bloody-svgs"` to the plugin's own `dependencies`. Then:

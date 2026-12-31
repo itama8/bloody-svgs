@@ -4,8 +4,10 @@ import boards from "./boards.json";
 import emoji from "./emoji.txt";
 import english from "./english.txt";
 import layouts from "./layouts.json";
-import { mountKeyboard as mount } from "./keyboard.js";
+import { loadKeyboard as load, mountKeyboard as mount } from "./keyboard.js";
 
 const files = (name) => ({ text: { "emoji.txt": emoji, "english.txt": english }[name] ?? (name === "layouts.json" ? JSON.stringify(layouts) : boards[name.slice(7, -4)]) });
 /** @type {typeof import("./index.js").mountKeyboard} */
 export const mountKeyboard = (host, options = {}) => mount(host, { files, ...options });
+/** @type {typeof import("./index.js").loadKeyboard} */
+export const loadKeyboard = (options = {}) => load({ files, ...options });

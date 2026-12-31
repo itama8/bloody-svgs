@@ -27,6 +27,18 @@ export declare const about: {
     };
     example: string;
 };
+/** Fetches what a keyboard will need and gets its words ready, before anybody asks for it. Takes the options of mountKeyboard.
+ * @param {{ layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou", added?: boolean, suggest?: boolean, words?: string[], files: string | URL | ((name: string) => string | URL | { text: string }) }} options
+ * @returns {Promise<void>} */
+export declare function loadKeyboard(options: {
+    layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou";
+    added?: boolean;
+    suggest?: boolean;
+    words?: string[];
+    files: string | URL | ((name: string) => string | URL | {
+        text: string;
+    });
+}): Promise<void>;
 /** Like the stage this waits, since it fetches its artwork first. `host` needs a height: the keyboard sits at its foot.
  * @param {Element} host
  * @param {{ layout?: "ios" | "gboard" | "samsung" | "swiftkey" | "sogou", added?: boolean, suggest?: boolean, words?: string[], learned?: { load(): any, save(kept: any): void }, emoji?: { load(): any, save(kept: any): void }, input?: HTMLInputElement | HTMLTextAreaElement, launcher?: HTMLElement, haptic?: number, onSend?: (text: string) => void | Promise<void>, onSize?: (rect: DOMRect | null) => void, files: string | URL | ((name: string) => string | URL | { text: string }) }} options

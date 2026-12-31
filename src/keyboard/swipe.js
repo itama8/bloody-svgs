@@ -8,18 +8,12 @@
  * how near the path passes to every letter in order, how closely the two lines run
  * together from end to end, how far the finger strays from the word, and how common it is. No DOM here, so it runs in tests.
  */
+import { ends, entryOf, indexNow } from './words.js';
+
+export { createWords } from './words.js';
+
 const A = 97;
 const samples = 24;
-
-export function createWords(text) {
-	const entries = [];
-	for (const line of text.split('\n')) {
-		if (!line || line[0] === '#') continue;
-		const space = line.lastIndexOf(' ');
-		entries.push({ word: line.slice(0, space), common: Number(line.slice(space + 1)) });
-	}
-	return entries;
-}
 
 function resample(points, count) {
 	const out = new Float32Array(count * 2);
@@ -50,20 +44,27 @@ export function createSwipe(entries, centres, weights = swipeWeights) {
 	const flat = ([x, y]) => [x, y * weights.tall];
 	const at = new Float32Array(52);
 	for (let k = 0; k < 26; k++) [at[k * 2], at[k * 2 + 1]] = flat(centres[String.fromCharCode(A + k)]);
-	// Words by first and last letter, so a swipe only meets words that start and end near it.
-	const groups = Array.from({ length: 676 }, () => []);
-	function add(word, common) {
-		const letters = [];
-		for (const char of word.toLowerCase()) {
-			const k = char.charCodeAt(0) - A;
-			if (k >= 0 && k < 26 && letters.at(-1) !== k) letters.push(k);
-		}
-		if (!letters.length) return;
+	// Words by first and last letter, so a swipe only meets words that start and end near it. The groups are shared by every
+	// keyboard, so one that gets a new word is copied first. What depends on where the keys are is worked out when first asked for.
+	const { byEnds, size } = indexNow(entries), groups = byEnds.slice(), lengths = new Float32Array(size).fill(-1), lines = new Map(), walks = new Map();
+	function measure({ turns }) {
 		let length = 0;
-		for (let i = 1; i < letters.length; i++) length += Math.hypot(at[letters[i] * 2] - at[letters[i - 1] * 2], at[letters[i] * 2 + 1] - at[letters[i - 1] * 2 + 1]);
-		groups[letters[0] * 26 + letters.at(-1)].push({ word, common, letters: Uint8Array.from(letters), length, line: null });
+		for (let i = 1; i < turns.length; i++) length += Math.hypot(at[turns[i] * 2] - at[turns[i - 1] * 2], at[turns[i] * 2 + 1] - at[turns[i - 1] * 2 + 1]);
+		return length;
 	}
-	for (const { word, common } of entries) add(word, common);
+	function lengthOf(entry) {
+		if (entry.id < 0) return measure(entry);
+		if (lengths[entry.id] < 0) lengths[entry.id] = measure(entry);
+		return lengths[entry.id];
+	}
+	const lineOf = (kept, entry, count) => {
+		if (!kept.has(entry)) kept.set(entry, resample(Array.from(entry.turns, k => [at[k * 2], at[k * 2 + 1]]), count).points);
+		return kept.get(entry);
+	};
+	function add(word, common) {
+		const entry = entryOf(word, common);
+		if (entry.turns.length) groups[ends(entry)] = [...groups[ends(entry)], entry];
+	}
 
 	const near = (x, y, reach) => {
 		const found = [];
@@ -92,11 +93,11 @@ export function createSwipe(entries, centres, weights = swipeWeights) {
 		const keep = 60;
 		for (const [first, d0] of near(path[0][0], path[0][1], reach)) for (const [last, d1] of near(path.at(-1)[0], path.at(-1)[1], reach)) {
 			for (const entry of groups[first * 26 + last]) {
-				const stretch = Math.log((total + .8) / (entry.length + .8));
+				const stretch = Math.log((total + .8) / (lengthOf(entry) + .8));
 				let score = entry.common * wc - wn * stretch * stretch - we * (d0 + d1);
 				if (score <= floor) continue;
 				// Each letter takes its nearest point on the path, in order.
-				const { letters } = entry, m = letters.length;
+				const letters = entry.turns, m = letters.length;
 				let sum = 0;
 				if (m > 2) {
 					let run = Infinity;
@@ -110,7 +111,7 @@ export function createSwipe(entries, centres, weights = swipeWeights) {
 				}
 				score -= wl * sum;
 				if (score <= floor) continue;
-				const line = entry.line ??= resample(Array.from(letters, k => [at[k * 2], at[k * 2 + 1]]), samples).points;
+				const line = lineOf(lines, entry, samples);
 				let gap = 0;
 				for (let i = 0; i < samples * 2; i += 2) gap += (rough[i] - line[i]) ** 2 + (rough[i + 1] - line[i + 1]) ** 2;
 				score -= wa * gap / samples * Math.sqrt(m);
@@ -121,11 +122,11 @@ export function createSwipe(entries, centres, weights = swipeWeights) {
 		}
 		// The slowest question goes only to the words still in the running.
 		for (const found of best) {
-			const { entry } = found, { letters } = entry;
+			const { entry } = found;
 			// Walk both lines together. Anywhere the finger went that this word has no reason to go,
 			// or went in another order, such as doubling back, counts against it.
-			const steps = Math.min(64, Math.max(2, Math.ceil(entry.length / .35)));
-			const walk = entry.walk ??= resample(Array.from(letters, k => [at[k * 2], at[k * 2 + 1]]), steps).points;
+			const steps = Math.min(64, Math.max(2, Math.ceil(lengthOf(entry) / .35)));
+			const walk = lineOf(walks, entry, steps);
 			pace.fill(0);
 			for (let i = 0; i < n; i++) {
 				const x = fine[i * 2], y = fine[i * 2 + 1];

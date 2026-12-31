@@ -24,7 +24,7 @@ export async function mountStage(host, { scene, label = "", onChoose = () => {},
 	kit ??= (wasm instanceof Uint8Array ? Promise.resolve(new Response(wasm)) : fetch(wasm)).then(async (got) => { if (!got.ok) throw new Error(`Could not fetch the Blood kit (${got.status})`); return load(await got.arrayBuffer()); }).catch((error) => { kit = undefined; throw error; });
 	const blood = await kit, json = typeof scene === "string" ? scene : JSON.stringify(scene), problem = blood.check(json);
 	if (problem) throw new Error(`Stage: ${problem}`);
-	const s = scope(host, "stage", ".bs-stage svg{display:block;width:100%;height:auto;touch-action:none}");
+	const s = scope(host, "stage", ".bs-stage svg{display:block;width:100%;height:auto;touch-action:none}.bs-stage svg:focus:not(:focus-visible){outline:none}.bs-stage svg:focus-visible{outline-offset:-3px}");
 	s.el.innerHTML = '<svg viewBox="0 0 1200 675" tabindex="0" role="application"></svg>';
 	const svg = s.el.firstElementChild;
 	svg.setAttribute("aria-label", label);
