@@ -17,7 +17,7 @@ export const about = {
 		added: "true for pages of ours that the phone does not have: on Gboard, engineering symbols, and every emoji with search. Without it, the board is as the phone has it.",
 		suggest: "true for swiped words, corrections and completions, in English. It fetches a list of 1 MB, and nothing typed leaves the page.",
 		words: "Names and terms of yours to suggest, beside the English ones.",
-		learned: "{ load, save } to keep the words a person uses between visits. Without it they last until the page closes.",
+		learned: "{ load, save } to keep the words a person uses between visits. Keyboards given the same one learn together. Without it they last until the page closes.",
 		emoji: "{ load, save } to keep the emoji used last and the skin tone. For our own board, and Gboard with added.",
 		input: "A field of yours to type into. The keyboard then hides its own, and leaves sending to you.",
 		launcher: "A button of yours that opens and closes it. Without it, it brings its own.",
@@ -36,6 +36,14 @@ export const about = {
 	},
 	example: 'import { mountKeyboard } from "bloody-svgs/keyboard";\nconst keys = await mountKeyboard(host, { layout: "gboard", suggest: true });   // host needs a height\nkeys.open();',
 };
+
+const learners = new WeakMap();
+/** Keyboards given the same `learned` learn together. Apart, each would save over what the other learned. */
+function learnerFor(learned) {
+	if (!learned) return createLearner();
+	if (!learners.has(learned)) learners.set(learned, createLearner(learned));
+	return learners.get(learned);
+}
 
 const fetched = new Map();
 /** One of the keyboard's files, as text. Fetched once for the page, and again only if that failed. */
@@ -78,7 +86,7 @@ export async function mountKeyboard(host, { layout, added = false, suggest = fal
 	const { launcherRect, haptics, destroy, ...handle } = mountBoard(s.el, {
 		artwork, layout: pages && { id: layout, pages }, input, launcher, haptic, emojiMemory: emoji,
 		loadEmoji: () => get("emoji.txt"),
-		suggest: suggest ? createSuggestions(get("english.txt"), words, createLearner(learned)) : undefined,
+		suggest: suggest ? createSuggestions(get("english.txt"), words, learnerFor(learned)) : undefined,
 		...(onSend && { copyText: async (text) => onSend(text), unsent: "Couldn’t send. Try again." }), ...(onSize && { onReserve: onSize }),
 	});
 	return { ...handle, destroy() { destroy(); s.end(); } };

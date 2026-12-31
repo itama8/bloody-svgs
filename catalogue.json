@@ -584,7 +584,7 @@
 				"added": "true for pages of ours that the phone does not have: on Gboard, engineering symbols, and every emoji with search. Without it, the board is as the phone has it.",
 				"suggest": "true for swiped words, corrections and completions, in English. It fetches a list of 1 MB, and nothing typed leaves the page.",
 				"words": "Names and terms of yours to suggest, beside the English ones.",
-				"learned": "{ load, save } to keep the words a person uses between visits. Without it they last until the page closes.",
+				"learned": "{ load, save } to keep the words a person uses between visits. Keyboards given the same one learn together. Without it they last until the page closes.",
 				"emoji": "{ load, save } to keep the emoji used last and the skin tone. For our own board, and Gboard with added.",
 				"input": "A field of yours to type into. The keyboard then hides its own, and leaves sending to you.",
 				"launcher": "A button of yours that opens and closes it. Without it, it brings its own.",

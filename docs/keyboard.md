@@ -33,7 +33,7 @@ The same goes for search, GIF, dictation and the rest of a phone's toolbar, whic
 
 - Letters come out in the order they were pressed, however thumbs overlap. A tap between keys goes to the nearest one.
 - A quick slip keeps the key. A slow slide picks another.
-- Sliding along Space moves the caret. Holding Backspace takes whole words.
+- Sliding along Space moves the caret. Holding Backspace takes whole words. Right after a swipe, one tap takes the swiped word and leaves the space before it.
 - Holding a key types the mark in its corner, on the boards that have one.
 - With `suggest`, a swipe types a word, and the row above offers three. It learns from what is kept. All of it is in English,
   and all of it stays on the device.

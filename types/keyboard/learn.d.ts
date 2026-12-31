@@ -21,7 +21,8 @@ export declare function createLearner({ load, save, record, weights }?: {
 }): {
     on: boolean;
     restore: (profile: any) => void;
-    onRestore(listener: any): void;
+    /** Told when there are words to teach: a profile came in, or a word is newly known. Answers with what ends that. */
+    onRestore(listener: any): () => void;
     /** How much to raise each candidate, given the word before and what it is up against. */
     lift(word: any, previous: any, rivals: any): number;
     /** Words used at least twice, with the spelling last used. */

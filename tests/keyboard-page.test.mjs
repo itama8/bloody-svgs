@@ -91,7 +91,11 @@ for (const { id, name, pages = [], added } of [{ name: "Ours" }, ...boards]) {
 	on(`${name}: swiped and suggested words`, { layout: id, added, suggest: true }, async ({ page, swipe, press, tap, at, until, value, clear, get }) => {
 		await swipe("hello"); await until('field.value==="Hello"', "the first swipe");
 		assert.ok(await get('root.querySelector(".words").getBoundingClientRect().bottom<=shown().querySelector("g[data-key=KeyQ] rect").getBoundingClientRect().top+1'), "the words fit above the keys");
-		await swipe("people"); assert.equal(await value(), "Hello people"); await press("Backspace"); assert.equal(await value(), "Hello");
+		await swipe("people"); assert.equal(await value(), "Hello people"); await press("Backspace"); assert.equal(await value(), "Hello ", "the space before a word taken back stays"); await press("KeyA"); assert.equal(await value(), "Hello a", "so the next word stands alone");
+		await press("Backspace"); await press("Backspace"); assert.equal(await value(), "Hello", "and goes like any other");
+		for (const [key, left] of [["Period", "Hello."], ["Space", "Hello "]]) if (await get(`Boolean(key("${key}"))`)) {
+			await clear(); await swipe("hello"); await swipe("people"); await press("Backspace"); await press(key); assert.equal(await value(), left, `${key} takes its place`);
+		}
 		await clear(); for (const letter of "HWLLO") await press(`Key${letter}`);
 		assert.ok((await get('[...root.querySelectorAll(".words button")].map((b)=>b.textContent)')).includes("hello"));
 		await tap(await at('[...root.querySelectorAll(".words button")].find((b)=>b.textContent==="hello")')); await until('field.value==="hello"', "the picked word");

@@ -559,6 +559,8 @@ export function mountBoard(host, {
 	/* Swiped words, and the row above the keys. `recent` is the last word put in by a swipe or a
 		 suggestion, for as long as the caret still sits right behind it. */
 	let recent = null;
+	// Where the caret is after a swiped word was taken back and the space before it stayed.
+	let spare = -1;
 	const choices = suggest ? [...root.querySelectorAll('.words button')] : [];
 	const wordAtCaret = () => {
 		const { value, selectionStart: at, selectionEnd: end } = field;
@@ -654,6 +656,7 @@ export function mountBoard(host, {
 			words = found ? [found] : words.slice(0, 1);
 		}
 		if (!words.length) return false;
+		spare = -1;
 		const { value, selectionStart: start, selectionEnd: end } = field, before = value.slice(0, start);
 		const { shift } = typing;
 		const sentence = /(?:^|[.!?]\s*|\n\s*)$/.test(before);
@@ -797,7 +800,9 @@ export function mountBoard(host, {
 			// Backspace takes back a swiped word whole. A letter after one starts the next word.
 			settle(id === 'Backspace' ? 'removed' : undefined);
 			if (id === 'Backspace' && !held) {
-				replace('', recent.start - recent.lead, recent.end);
+				// The space stays, so the next word doesn't run into the one before.
+				replace('', recent.start, recent.end);
+				spare = recent.lead ? recent.start : -1;
 				recent = null;
 				refreshWords();
 				return true;
@@ -811,6 +816,9 @@ export function mountBoard(host, {
 			value: field.value, start: field.selectionStart, end: field.selectionEnd,
 		}, { held, alternate: keys.get(id)?.alt, glyph });
 		if (action?.type === 'replace') {
+			// Nobody typed that space, so a mark or another space takes its place.
+			if (action.start === spare && action.end === spare && field === input && /^[\s.,!?;:)\]}%]/.test(action.text)) action.start--;
+			spare = -1;
 			field.setRangeText(action.text, action.start, action.end, 'end');
 			// Scripted edits fire no input event, and a host needs one to follow its own field.
 			if (externalInput || field !== input) field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1207,6 +1215,7 @@ export function mountBoard(host, {
 		launcherRect: () => launcher.getBoundingClientRect(),
 		destroy() {
 			listeners.abort();
+			suggest?.destroy?.();
 			observer.disconnect();
 			for (const contact of touches.values()) clearTimeout(contact.timer);
 			touches.clear();
